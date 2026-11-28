@@ -1,19 +1,12 @@
 /**
- * Database Initialization Script
- * Membuat tabel faq_akademik di PostgreSQL dan mengisi data awal (seed data)
- * Menjalankan skrip: node scripts/init-db.js
+ * Database Initialization Script (Sequelize ORM)
+ * Mensinkronkan model `Faq` ke tabel `faq_akademik` di PostgreSQL dan mengisi seed data awal.
+ * Jalankan: npm run db:init
  */
 
 require('dotenv').config();
-const { Pool } = require('pg');
-
-const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 5432,
-  user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || 'db_chatbot_akademika',
-});
+const sequelize = require('../config/database');
+const Faq = require('../models/Faq');
 
 const initialFaqs = [
   {
@@ -69,48 +62,31 @@ const initialFaqs = [
 ];
 
 async function initializeDatabase() {
-  console.log('🔄 Menghubungkan ke PostgreSQL...');
+  console.log('🔄 Menghubungkan ke PostgreSQL via Sequelize...');
   console.log(`   Host: ${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 5432}`);
   console.log(`   Database: ${process.env.DB_NAME || 'db_chatbot_akademika'}`);
   console.log(`   User: ${process.env.DB_USER || 'postgres'}`);
 
   try {
-    const client = await pool.connect();
-    console.log('✅ Terhubung ke database PostgreSQL.');
+    await sequelize.authenticate();
+    console.log('✅ Terhubung ke database PostgreSQL melalui Sequelize.');
 
-    // 1. Buat Tabel faq_akademik
-    console.log('🔨 Membuat tabel "faq_akademik" jika belum ada...');
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS faq_akademik (
-        id SERIAL PRIMARY KEY,
-        kategori VARCHAR(100) NOT NULL,
-        pertanyaan TEXT NOT NULL,
-        jawaban TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
-    `);
+    console.log('🔨 Mensinkronkan tabel "faq_akademik"...');
+    await Faq.sync();
     console.log('✅ Tabel "faq_akademik" siap.');
 
-    // 2. Periksa apakah sudah ada data
-    const countRes = await client.query('SELECT COUNT(*) FROM faq_akademik');
-    const totalData = parseInt(countRes.rows[0].count, 10);
+    const totalData = await Faq.count();
 
     if (totalData === 0) {
-      console.log('🌱 Mengisi data awal (seed data)...');
-      for (const faq of initialFaqs) {
-        await client.query(
-          'INSERT INTO faq_akademik (kategori, pertanyaan, jawaban) VALUES ($1, $2, $3)',
-          [faq.kategori, faq.pertanyaan, faq.jawaban]
-        );
-      }
+      console.log('🌱 Mengisi data awal (seed data) via Sequelize...');
+      await Faq.bulkCreate(initialFaqs);
       console.log(`✅ Berhasil menambahkan ${initialFaqs.length} data pengetahuan awal ke database!`);
     } else {
       console.log(`ℹ️  Tabel "faq_akademik" sudah memiliki ${totalData} data. Tidak melakukan re-seed.`);
     }
 
-    client.release();
-    await pool.end();
-    console.log('🎉 Inisialisasi database PostgreSQL selesai dengan sukses!');
+    await sequelize.close();
+    console.log('🎉 Inisialisasi database PostgreSQL (Sequelize) selesai dengan sukses!');
   } catch (error) {
     console.error('❌ Gagal menginisialisasi database:');
     console.error('   Pesan error:', error.message);

@@ -1,21 +1,43 @@
-const { Pool } = require('pg');
-require('dotenv').config();
+/**
+ * Konfigurasi Koneksi Database PostgreSQL menggunakan Sequelize ORM
+ * Membaca konfigurasi environment dari `config/config.js`
+ */
 
-const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 5432,
-  user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || 'db_chatbot_akademika',
-});
+const { Sequelize } = require('sequelize');
+const allConfigs = require('./config');
 
-pool.connect((err, client, release) => {
-  if (err) {
-    console.error('Gagal terhubung ke PostgreSQL:', err.message);
-  } else {
-    console.log('Berhasil terhubung ke database PostgreSQL');
-    release();
+const env = process.env.NODE_ENV || 'development';
+const dbConfig = allConfigs[env] || allConfigs.development;
+
+const sequelize = new Sequelize(
+  dbConfig.database,
+  dbConfig.username,
+  dbConfig.password,
+  {
+    host: dbConfig.host,
+    port: dbConfig.port,
+    dialect: dbConfig.dialect,
+    logging: dbConfig.logging,
+    pool: dbConfig.pool
   }
-});
+);
 
-module.exports = pool;
+const connectDatabase = async (instance = sequelize) => {
+  try {
+    await instance.authenticate();
+    console.log('Berhasil terhubung ke database PostgreSQL melalui Sequelize');
+    return true;
+  } catch (err) {
+    console.error('Gagal terhubung ke PostgreSQL via Sequelize:', err.message);
+    return false;
+  }
+};
+
+// Hindari koneksi otomatis ke PostgreSQL saat menjalankan automated test
+if (env !== 'test') {
+  connectDatabase();
+}
+
+sequelize.connectDatabase = connectDatabase;
+
+module.exports = sequelize;

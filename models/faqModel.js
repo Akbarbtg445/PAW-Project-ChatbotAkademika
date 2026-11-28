@@ -1,38 +1,55 @@
-const pool = require('../config/database');
+/**
+ * FAQ Data Access Layer (Sequelize ORM)
+ * Menyediakan operasi CRUD untuk tabel `faq_akademik` menggunakan model Sequelize `Faq`
+ */
+
+const Faq = require('./Faq');
+
+const toPlainObject = (record) => {
+  if (!record) return null;
+  return typeof record.get === 'function' ? record.get({ plain: true }) : record;
+};
 
 const FaqModel = {
+  Model: Faq,
+
   getAll: async () => {
-    const result = await pool.query('SELECT * FROM faq_akademik ORDER BY id DESC');
-    return result.rows;
+    const rows = await Faq.findAll({
+      order: [['id', 'DESC']],
+      raw: true
+    });
+    return rows;
   },
 
   getById: async (id) => {
-    const result = await pool.query('SELECT * FROM faq_akademik WHERE id = $1', [id]);
-    return result.rows[0];
+    const row = await Faq.findByPk(id, { raw: true });
+    return row || null;
   },
 
   create: async ({ kategori, pertanyaan, jawaban }) => {
-    const result = await pool.query(
-      'INSERT INTO faq_akademik (kategori, pertanyaan, jawaban) VALUES ($1, $2, $3) RETURNING *',
-      [kategori, pertanyaan, jawaban]
-    );
-    return result.rows[0];
+    const created = await Faq.create({ kategori, pertanyaan, jawaban });
+    return toPlainObject(created);
   },
 
   update: async (id, { kategori, pertanyaan, jawaban }) => {
-    const result = await pool.query(
-      'UPDATE faq_akademik SET kategori = $1, pertanyaan = $2, jawaban = $3 WHERE id = $4 RETURNING *',
-      [kategori, pertanyaan, jawaban, id]
-    );
-    return result.rows[0];
+    const record = await Faq.findByPk(id);
+    if (!record) {
+      return null;
+    }
+
+    const updated = await record.update({ kategori, pertanyaan, jawaban });
+    return toPlainObject(updated);
   },
 
   delete: async (id) => {
-    const result = await pool.query(
-      'DELETE FROM faq_akademik WHERE id = $1 RETURNING *',
-      [id]
-    );
-    return result.rows[0];
+    const record = await Faq.findByPk(id);
+    if (!record) {
+      return null;
+    }
+
+    const plain = toPlainObject(record);
+    await record.destroy();
+    return plain;
   }
 };
 

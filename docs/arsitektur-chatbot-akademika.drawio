@@ -1,0 +1,115 @@
+<mxfile host="app.diagrams.net" modified="2026-11-28T06:50:00.000Z" agent="Antigravity" version="24.0.0" type="device">
+  <diagram id="arsitektur-chatbot-akademika" name="Arsitektur Sistem">
+    <mxGraphModel dx="1060" dy="840" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1020" pageHeight="820" math="0" shadow="0" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="Arsitektur Sistem — Chatbot Akademika (MVC + Hybrid AI)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#1B1F24;" vertex="1" parent="1">
+          <mxGeometry x="120" y="10" width="760" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="t_client" value="1. Client / Presentation Layer (Browser · EJS + Tailwind CSS)" style="swimlane;startSize=28;fillColor=#F6F9FF;strokeColor=#D5DAE1;fontColor=#1B1F24;fontStyle=1;fontSize=14;html=1;container=1;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="920" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="c_mhs" value="Portal Mahasiswa&lt;br&gt;&lt;small&gt;views/index.ejs · Chat UI &amp; API Tester&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_client">
+          <mxGeometry x="110" y="40" width="290" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="c_adm" value="Portal &amp; Dasbor Admin BAAK&lt;br&gt;&lt;small&gt;views/login.ejs &amp; admin.ejs · CRUD FAQ&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_client">
+          <mxGeometry x="520" y="40" width="290" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="t_entry" value="2. Express.js Entry, Middleware &amp; Routing (app.js · Port 3000)" style="swimlane;startSize=28;fillColor=#FFFAF0;strokeColor=#D5DAE1;fontColor=#1B1F24;fontStyle=1;fontSize=14;html=1;container=1;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="200" width="920" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="m_log" value="Logger &amp; Body Parser&lt;br&gt;&lt;small&gt;loggerMiddleware · express.json()&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF6E0;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_entry">
+          <mxGeometry x="40" y="40" width="250" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="m_rt" value="Express Routers&lt;br&gt;&lt;small&gt;viewRoutes · apiRoutes · chat.routes&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_entry">
+          <mxGeometry x="335" y="40" width="250" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="m_val" value="Guardrail Validasi Chat&lt;br&gt;&lt;small&gt;validateChatInput · Anti-Injection&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDECEC;strokeColor=#EBA3A3;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_entry">
+          <mxGeometry x="630" y="40" width="250" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="t_app" value="3. Application Layer — MVC Controllers, Hybrid AI Services &amp; Data Access" style="swimlane;startSize=28;fillColor=#F7F8FA;strokeColor=#D5DAE1;fontColor=#1B1F24;fontStyle=1;fontSize=14;html=1;container=1;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="340" width="920" height="230" as="geometry"/>
+        </mxCell>
+        <mxCell id="ctrl_view" value="View Controller&lt;br&gt;&lt;small&gt;Render /, /login, /admin&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_app">
+          <mxGeometry x="40" y="45" width="220" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="ctrl_api" value="API Controller&lt;br&gt;&lt;small&gt;CRUD /api/faq &amp; /api/status&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_app">
+          <mxGeometry x="340" y="45" width="240" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="ctrl_chat" value="Chat Controller&lt;br&gt;&lt;small&gt;Hybrid AI · POST /api/chat&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_app">
+          <mxGeometry x="660" y="45" width="220" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="mdl_faq" value="FAQ Model (DAL)&lt;br&gt;&lt;small&gt;faqModel.js · pg Pool SQL&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_app">
+          <mxGeometry x="40" y="145" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="svc_gem" value="Gemini Service (Layer 2)&lt;br&gt;&lt;small&gt;Guardrail · System Prompt · Grounding&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0E5;strokeColor=#F0B48A;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_app">
+          <mxGeometry x="330" y="145" width="260" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="svc_aiml" value="AIML Engine (Layer 1)&lt;br&gt;&lt;small&gt;aiml.service.js · Regex Matcher&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_app">
+          <mxGeometry x="660" y="145" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="t_data" value="4. Data Storage &amp; External AI Provider" style="swimlane;startSize=28;fillColor=#F3FAF5;strokeColor=#D5DAE1;fontColor=#1B1F24;fontStyle=1;fontSize=14;html=1;container=1;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="605" width="920" height="125" as="geometry"/>
+        </mxCell>
+        <mxCell id="d_pg" value="PostgreSQL&lt;br&gt;&lt;small&gt;db_chatbot_akademika&lt;br&gt;tabel faq_akademik&lt;/small&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=12;fillColor=#F3EEFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_data">
+          <mxGeometry x="65" y="36" width="170" height="76" as="geometry"/>
+        </mxCell>
+        <mxCell id="d_gem" value="Google Gemini API&lt;br&gt;&lt;small&gt;Multi-Model Fallback · .env Key&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=14;fontStyle=1;" vertex="1" parent="t_data">
+          <mxGeometry x="345" y="42" width="230" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="d_aiml" value="File XML AIML&lt;br&gt;&lt;small&gt;akademik.aiml · 19 Pola&lt;/small&gt;" style="shape=mxgraph.flowchart.document;whiteSpace=wrap;html=1;fillColor=#F3EEFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=14;" vertex="1" parent="t_data">
+          <mxGeometry x="685" y="38" width="170" height="72" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" value="HTTP / Fetch" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="c_mhs" target="m_log" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" value="HTTP / Fetch" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="c_adm" target="m_log" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" value="Log Request" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="m_log" target="m_rt" parent="t_entry">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" value="POST /api/chat" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="m_rt" target="m_val" parent="t_entry">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" value="Valid" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1E7F3E;fontColor=#1E7F3E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="m_val" target="ctrl_chat" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" value="/api/faq, /status" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="m_rt" target="ctrl_api" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" value="/, /login, /admin" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="m_rt" target="ctrl_view" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" value="1. Cek AIML" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1E7F3E;fontColor=#1E7F3E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_chat" target="svc_aiml" parent="t_app">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" value="2. Fallback" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;html=1;strokeColor=#D97706;fontColor=#D97706;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_chat" target="svc_gem" parent="t_app">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" value="Grounding FAQ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;html=1;strokeColor=#7C3AED;fontColor=#7C3AED;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="svc_gem" target="mdl_faq" parent="t_app">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" value="CRUD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_api" target="mdl_faq" parent="t_app">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e12" value="Read FAQ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="ctrl_view" target="mdl_faq" parent="t_app">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e13" value="SQL Pool" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="mdl_faq" target="d_pg" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e14" value="HTTPS SDK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="svc_gem" target="d_gem" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e15" value="Parse XML" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;fontSize=12;defaultLabelBackgroundColor=page;" edge="1" source="svc_aiml" target="d_aiml" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend" value="Legenda: Garis penuh = aliran request utama  |  Garis putus-putus oranye = fallback ke Gemini jika AIML tidak cocok  |  Garis putus-putus ungu = context grounding dari PostgreSQL (juga fallback jika Gemini 503)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontColor=#5A626E;fontSize=12;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="745" width="920" height="36" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
