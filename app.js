@@ -7,12 +7,16 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const appConfig = require('./config/appConfig');
+const securityHeaders = require('./middlewares/securityHeaders');
 const loggerMiddleware = require('./middlewares/loggerMiddleware');
 const viewRoutes = require('./routes/viewRoutes');
 const apiRoutes = require('./routes/apiRoutes');
 const chatRoutes = require('./routes/chat.routes');
 
 const app = express();
+
+// Security Headers (CSP, X-Content-Type-Options, X-Frame-Options)
+app.use(securityHeaders);
 
 // Konfigurasi View Engine (EJS)
 app.set('view engine', 'ejs');

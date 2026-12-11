@@ -167,19 +167,38 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-          <!-- Search Box -->
-          <div class="relative flex-1 sm:flex-initial">
-            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500 pointer-events-none">
-              <i class="fa-solid fa-magnifying-glass text-xs"></i>
-            </span>
-            <input 
-              type="text" 
-              id="search-input" 
-              oninput="filterFaqs()"
-              placeholder="Cari pertanyaan/topik..." 
-              class="w-full sm:w-64 pl-9 pr-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          <!-- Server-Side Database Search Form (Parameterized Query Sequelize) -->
+          <form method="GET" action="/admin" class="flex items-center gap-2 flex-1 sm:flex-initial">
+            <div class="relative flex-1 sm:flex-initial">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500 pointer-events-none">
+                <i class="fa-solid fa-magnifying-glass text-xs"></i>
+              </span>
+              <input 
+                type="text" 
+                id="search-input" 
+                name="search"
+                value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>"
+                oninput="filterFaqs()"
+                placeholder="Cari pertanyaan/topik di DB..." 
+                class="w-full sm:w-64 pl-9 pr-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+            </div>
+            <button
+              type="submit"
+              id="btn-search-db"
+              class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold rounded-xl border border-slate-700 transition"
             >
-          </div>
+              Cari DB
+            </button>
+            <% if (typeof searchQuery !== 'undefined' && searchQuery) { %>
+              <a
+                href="/admin"
+                class="px-3 py-2.5 bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-white text-xs sm:text-sm rounded-xl border border-slate-800 transition"
+              >
+                Reset
+              </a>
+            <% } %>
+          </form>
 
           <!-- Category Filter -->
           <select 
@@ -203,6 +222,18 @@
           </button>
         </div>
       </div>
+
+      <!-- Info Hasil Pencarian Server-Side (Auto-Escape <%= %>) -->
+      <% if (typeof searchQuery !== 'undefined' && searchQuery) { %>
+        <div id="search-result-banner" class="flex items-center justify-between px-4 py-3 rounded-xl bg-indigo-950/60 border border-indigo-800/60 text-xs sm:text-sm text-indigo-200">
+          <div>
+            <i class="fa-solid fa-database text-indigo-400 mr-2"></i>
+            Hasil pencarian database PostgreSQL untuk:
+            <strong id="search-query-output" class="text-white font-mono bg-slate-900 px-2 py-0.5 rounded ml-1"><%= searchQuery %></strong>
+            <span class="text-slate-400 ml-2">(<%= faqs.length %> data ditemukan)</span>
+          </div>
+        </div>
+      <% } %>
 
       <!-- FAQ Table -->
       <div class="overflow-x-auto rounded-2xl border border-slate-800">

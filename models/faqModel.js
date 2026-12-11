@@ -3,6 +3,7 @@
  * Menyediakan operasi CRUD untuk tabel `faq_akademik` menggunakan model Sequelize `Faq`
  */
 
+const { Op } = require('sequelize');
 const Faq = require('./Faq');
 
 const toPlainObject = (record) => {
@@ -15,6 +16,31 @@ const FaqModel = {
 
   getAll: async () => {
     const rows = await Faq.findAll({
+      order: [['id', 'DESC']],
+      raw: true
+    });
+    return rows;
+  },
+
+  /**
+   * Pencarian FAQ berbasis database menggunakan Sequelize Parameterized Query (Op.iLike)
+   * Aman dari SQL Injection karena input pengguna selalu di-bind sebagai parameter ($1).
+   */
+  search: async (keyword) => {
+    const cleanKeyword = typeof keyword === 'string' ? keyword.trim() : '';
+    if (!cleanKeyword) {
+      return FaqModel.getAll();
+    }
+
+    const pattern = `%${cleanKeyword}%`;
+    const rows = await Faq.findAll({
+      where: {
+        [Op.or]: [
+          { kategori: { [Op.iLike]: pattern } },
+          { pertanyaan: { [Op.iLike]: pattern } },
+          { jawaban: { [Op.iLike]: pattern } }
+        ]
+      },
       order: [['id', 'DESC']],
       raw: true
     });

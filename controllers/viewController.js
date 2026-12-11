@@ -5,6 +5,7 @@
 
 const FaqModel = require('../models/faqModel');
 const appConfig = require('../config/appConfig');
+const { escapeForScriptJson } = require('../utils/sanitizer');
 
 const viewController = {
   /**
@@ -42,6 +43,7 @@ const viewController = {
         appVersion: appConfig.APP_VERSION,
         description: appConfig.DESCRIPTION,
         faqs,
+        safeFaqJson: escapeForScriptJson(faqs),
         teamMembers,
         popularQuestions
       });
@@ -63,11 +65,17 @@ const viewController = {
   },
 
   /**
-   * Menampilkan halaman admin dashboard
+   * Menampilkan halaman admin dashboard (mendukung pencarian database ?search= secara aman)
    */
   renderAdmin: async (req, res) => {
     try {
-      const faqs = await FaqModel.getAll();
+      const searchQuery = req && req.query && typeof req.query.search === 'string'
+        ? req.query.search.trim()
+        : '';
+
+      const faqs = searchQuery
+        ? await FaqModel.search(searchQuery)
+        : await FaqModel.getAll();
       const categories = [...new Set(faqs.map(f => f.kategori).filter(Boolean))];
 
       res.render('admin', {
@@ -76,7 +84,8 @@ const viewController = {
         appVersion: appConfig.APP_VERSION,
         faqs,
         categories,
-        totalFaq: faqs.length
+        totalFaq: faqs.length,
+        searchQuery
       });
     } catch (error) {
       console.error('Error saat merender admin dashboard:', error.message);

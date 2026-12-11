@@ -41,11 +41,18 @@ const apiController = {
 
   /**
    * GET /api/faq
-   * Mengambil seluruh data FAQ dari PostgreSQL
+   * Mengambil seluruh data FAQ dari PostgreSQL (mendukung pencarian parameterized ?search=)
    */
   getAllFaq: async (req, res) => {
     try {
-      const data = await FaqModel.getAll();
+      const search = req && req.query && typeof req.query.search === 'string'
+        ? req.query.search.trim()
+        : '';
+
+      const data = search
+        ? await FaqModel.search(search)
+        : await FaqModel.getAll();
+
       return res.status(200).json({
         status: 'success',
         message: 'Berhasil mengambil seluruh data FAQ',

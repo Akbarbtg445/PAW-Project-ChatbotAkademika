@@ -242,7 +242,7 @@
           </p>
           <div id="chat-shortcuts" class="flex flex-wrap gap-2">
             <% popularQuestions.forEach(question => { %>
-              <button onclick="sendQuickQuestion('<%= question.replace(/'/g, "\\'") %>')" class="text-xs bg-white hover:bg-indigo-600 hover:text-white text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 transition-all duration-200 shadow-sm">
+              <button data-question="<%= question %>" onclick="sendQuickQuestion(this.dataset.question)" class="text-xs bg-white hover:bg-indigo-600 hover:text-white text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 transition-all duration-200 shadow-sm">
                 <%= question %>
               </button>
             <% }) %>
@@ -407,8 +407,8 @@
 
   <!-- Frontend Logic Scripts -->
   <script>
-    // Data FAQ awal yang dirender dari server (PostgreSQL)
-    let faqData = <%- JSON.stringify(faqs) %>;
+    // Data FAQ awal yang dirender dari server (PostgreSQL) dengan JSON escaping aman
+    let faqData = <%- typeof safeFaqJson !== 'undefined' ? safeFaqJson : '[]' %>;
 
     document.addEventListener('DOMContentLoaded', () => {
       AOS.init({ duration: 700, once: true });
