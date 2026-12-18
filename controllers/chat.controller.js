@@ -33,14 +33,36 @@ const chatController = {
       }
 
       // 2. Layer 2 (Generative AI: Google Gemini + PostgreSQL Context Grounding)
+      if (typeof geminiService.clearLastCallMeta === 'function') {
+        geminiService.clearLastCallMeta();
+      }
       const reply = await geminiService.generateReply(message);
+      const meta = typeof geminiService.getLastCallMeta === 'function'
+        ? geminiService.getLastCallMeta()
+        : null;
+
+      // Jika terjadi kegagalan konfigurasi API key atau kuota habis, kirim status error (bukan respons AI palsu)
+      if (meta && meta.isError) {
+        return res.status(meta.httpStatus || 503).json({
+          success: false,
+          errorCode: meta.errorCode || 'AI_ERROR',
+          message: reply
+        });
+      }
+
+      const responseData = {
+        reply,
+        source: 'gemini'
+      };
+
+      if (meta && meta.usage) {
+        responseData.model = meta.model;
+        responseData.usage = meta.usage;
+      }
 
       return res.status(200).json({
         success: true,
-        data: {
-          reply,
-          source: 'gemini'
-        }
+        data: responseData
       });
     } catch (error) {
       console.error('[CHAT CONTROLLER ERROR]:', error.message);
