@@ -1,7 +1,7 @@
 # Chatbot Akademika (PAW-Project-ChatbotAkademika)
 
-**Tugas Praktikum Pengembangan Aplikasi Web (PAW) - Project Berkelanjutan (Week 7, Week 8, & Week 9)**  
-*Integrasi Generative AI Google Gemini, AIML Pattern Engine, Database PostgreSQL, Full CRUD REST API, dan Arsitektur MVC*
+**Tugas Praktikum Pengembangan Aplikasi Web (PAW) - Project Berkelanjutan (Week 7 – Week 14)**  
+*Integrasi Telegram Bot (Long Polling & DRY), Generative AI Google Gemini, AIML Pattern Engine, Database PostgreSQL (Sequelize ORM), Security Hardening, Automated Testing, dan Arsitektur MVC*
 
 ---
 
@@ -371,6 +371,10 @@ Setiap request HTTP (`GET`, `POST`, `PUT`, `DELETE`) yang masuk ke backend terca
 
      GEMINI_API_KEY=AIzaSy...API_KEY_ANDA...
      GEMINI_MODEL=gemini-3-flash-preview
+
+     # Telegram Bot (Week 14 — dapatkan token dari @BotFather)
+     TELEGRAM_BOT_TOKEN=your_bot_token
+     TELEGRAM_CHAT_ID=your_chat_id
      ```
 
 4. **Inisialisasi Database (Tabel & Seed Data Awal):**
@@ -401,6 +405,14 @@ Setiap request HTTP (`GET`, `POST`, `PUT`, `DELETE`) yang masuk ke backend terca
 ---
 
 ## ✅ Checklist Pemenuhan Tugas Berkelanjutan
+
+### Tahap Week 14 (Integrasi Telegram Bot, Long Polling & Prinsip DRY)
+* [x] Integrasi **Telegram Bot API** menggunakan `node-telegram-bot-api` dengan mode **Long Polling** singleton (`config/telegram.js` & `bot/bot.js`).
+* [x] Token bot (`TELEGRAM_BOT_TOKEN`) dan Chat ID admin (`TELEGRAM_CHAT_ID`) dikelola aman melalui `.env` dan tidak diunggah ke GitHub.
+* [x] Penerapan **prinsip DRY** melalui shared service layer `services/faq.service.js` yang dipakai bersama oleh REST API, halaman web, dan Telegram Bot.
+* [x] Notifikasi Telegram otomatis ke admin setelah proses bisnis CRUD FAQ (`POST`, `PUT`, `DELETE /api/faq`) berhasil, dengan penanganan error *graceful* agar proses bisnis web tetap sukses meskipun Telegram gagal.
+* [x] Command interaktif berbasis data live database dengan pembatasan akses admin (`/start`, `/help`, `/faq`, `/cari`, `/status`, `/tambah`, `/hapus`).
+* [x] Pengujian otomatis unit & integrasi Telegram (`npm test`: 19 suites / 133 tests lulus) serta dokumentasi pada `tugas/week14-tugas.md`.
 
 ### Tahap Week 9 (Integrasi Generative AI Gemini, AIML & Portal Admin)
 * [x] Mengimplementasikan **AIML Pattern Matching Engine** berbasis berkas standar XML (`data/aiml/akademik.aiml`) dengan 19 kategori aturan akademik.
