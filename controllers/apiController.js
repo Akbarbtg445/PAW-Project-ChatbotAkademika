@@ -9,7 +9,7 @@
  * - DELETE /api/faq/:id
  */
 
-const FaqModel = require('../models/faqModel');
+const faqService = require('../services/faq.service');
 const appConfig = require('../config/appConfig');
 const { getFormattedTimestamp } = require('../utils/responseFormatter');
 
@@ -49,9 +49,7 @@ const apiController = {
         ? req.query.search.trim()
         : '';
 
-      const data = search
-        ? await FaqModel.search(search)
-        : await FaqModel.getAll();
+      const data = await faqService.getAllFaqs(search);
 
       return res.status(200).json({
         status: 'success',
@@ -73,7 +71,7 @@ const apiController = {
    */
   getFaqById: async (req, res) => {
     try {
-      const data = await FaqModel.getById(req.params.id);
+      const data = await faqService.getFaqById(req.params.id);
       if (!data) {
         return res.status(404).json({
           status: 'fail',
@@ -107,7 +105,10 @@ const apiController = {
         });
       }
 
-      const newData = await FaqModel.create({ kategori, pertanyaan, jawaban });
+      const newData = await faqService.createFaq(
+        { kategori, pertanyaan, jawaban },
+        { source: 'Aplikasi Web (Admin Dashboard / REST API)' }
+      );
       return res.status(201).json({
         status: 'success',
         message: 'Data FAQ berhasil ditambahkan',
@@ -136,7 +137,11 @@ const apiController = {
         });
       }
 
-      const updatedData = await FaqModel.update(req.params.id, { kategori, pertanyaan, jawaban });
+      const updatedData = await faqService.updateFaq(
+        req.params.id,
+        { kategori, pertanyaan, jawaban },
+        { source: 'Aplikasi Web (Admin Dashboard / REST API)' }
+      );
       if (!updatedData) {
         return res.status(404).json({
           status: 'fail',
@@ -164,7 +169,10 @@ const apiController = {
    */
   deleteFaq: async (req, res) => {
     try {
-      const deletedData = await FaqModel.delete(req.params.id);
+      const deletedData = await faqService.deleteFaq(
+        req.params.id,
+        { source: 'Aplikasi Web (Admin Dashboard / REST API)' }
+      );
       if (!deletedData) {
         return res.status(404).json({
           status: 'fail',

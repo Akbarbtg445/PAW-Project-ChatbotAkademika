@@ -3,7 +3,7 @@
  * Mengatur perenderan tampilan halaman frontend (EJS)
  */
 
-const FaqModel = require('../models/faqModel');
+const faqService = require('../services/faq.service');
 const appConfig = require('../config/appConfig');
 const { escapeForScriptJson } = require('../utils/sanitizer');
 
@@ -13,8 +13,8 @@ const viewController = {
    */
   renderHome: async (req, res) => {
     try {
-      // Ambil data FAQ dari database PostgreSQL melalui Model
-      const faqs = await FaqModel.getAll();
+      // Ambil data FAQ dari database PostgreSQL melalui Shared Service (DRY)
+      const faqs = await faqService.getAllFaqs();
 
       // Data kelompok dari PRD
       const teamMembers = [
@@ -73,10 +73,9 @@ const viewController = {
         ? req.query.search.trim()
         : '';
 
-      const faqs = searchQuery
-        ? await FaqModel.search(searchQuery)
-        : await FaqModel.getAll();
-      const categories = [...new Set(faqs.map(f => f.kategori).filter(Boolean))];
+      const faqs = await faqService.getAllFaqs(searchQuery);
+      const summary = faqService.getFaqSummary(faqs);
+      const categories = summary.categories;
 
       res.render('admin', {
         title: `Dasbor Admin - ${appConfig.APP_NAME}`,
