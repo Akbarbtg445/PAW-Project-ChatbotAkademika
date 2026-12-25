@@ -12,6 +12,9 @@ const loggerMiddleware = require('./middlewares/loggerMiddleware');
 const viewRoutes = require('./routes/viewRoutes');
 const apiRoutes = require('./routes/apiRoutes');
 const chatRoutes = require('./routes/chat.routes');
+// --- MODE WEBHOOK (opsional untuk produksi HTTPS; default menggunakan Long Polling) ---
+// const telegramRoutes = require('./routes/telegram.routes');
+const { startBot, stopBot } = require('./bot/bot');
 
 const app = express();
 
@@ -36,6 +39,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', viewRoutes);       // Frontend EJS
 app.use('/api', apiRoutes);     // REST API Endpoints (/api/status, /api/faq)
 app.use('/api', chatRoutes);    // AI Assistant Endpoint (/api/chat)
+// app.use('/api/telegram', telegramRoutes); // Opsional mode Webhook
 
 // Middleware 404 Handler
 app.use((req, res) => {
@@ -59,7 +63,7 @@ app.use((req, res) => {
 // Jalankan Server jika dieksekusi langsung
 const PORT = process.env.PORT || appConfig.PORT || 3000;
 if (require.main === module) {
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`====================================================`);
     console.log(`  🚀 Server ${appConfig.APP_NAME} Berhasil Dijalankan!`);
     console.log(`  🌐 Frontend URL : http://localhost:${PORT}`);
@@ -70,6 +74,21 @@ if (require.main === module) {
     console.log(`====================================================`);
     console.log(`[LOGGER] Menunggu request masuk...\n`);
   });
+
+  // Aktifkan Telegram Bot (Long Polling) pada proses yang sama (single polling instance)
+  startBot();
+
+  // Graceful shutdown agar polling Telegram berhenti bersih saat server dimatikan/restart
+  const gracefulShutdown = async (signal) => {
+    console.log(`\n[SYSTEM] Menerima sinyal ${signal}, menghentikan server & Telegram polling...`);
+    await stopBot();
+    server.close(() => {
+      process.exit(0);
+    });
+  };
+
+  process.once('SIGINT', () => gracefulShutdown('SIGINT'));
+  process.once('SIGTERM', () => gracefulShutdown('SIGTERM'));
 }
 
 module.exports = app;
