@@ -4,8 +4,9 @@
 
 - **Project:** Chatbot Akademika (`PAW-Project-ChatbotAkademika`)
 - **Tautan Repositori:** https://github.com/Akbarbtg445/PAW-Project-ChatbotAkademika
-- **Tanggal Implementasi:** 25 Desember 2026
-- **Library Telegram:** `node-telegram-bot-api` (Mode **Long Polling** dengan *singleton guard* dan *graceful shutdown*)
+- **Tanggal Pengujian:** 26 Desember 2026
+- **Bot Telegram:** `Chatbot Akademika Admin` (`@chatbot_akademika_paw_bot`)
+- **Library Telegram:** `node-telegram-bot-api` v2.5.0 (Mode **Long Polling** dengan *singleton guard* dan *graceful shutdown*)
 - **Anggota Kelompok:**
 
 | No | Nama Lengkap | NIM |
@@ -22,26 +23,24 @@
 
 ## 2. Pembuatan Telegram Bot (BotFather)
 
-Bot Telegram dibuat melalui layanan resmi **@BotFather** untuk menjadi media notifikasi dan kontrol administratif aplikasi web **Chatbot Akademika**.
+Bot Telegram dibuat melalui layanan resmi **@BotFather** untuk menjadi media notifikasi otomatis dan kontrol administratif aplikasi web **Chatbot Akademika**.
 
 ### Langkah Pembuatan Bot
-1. Membuka aplikasi Telegram dan mencari akun resmi **@BotFather**.
+1. Membuka aplikasi Telegram dan mencari akun terverifikasi **@BotFather**.
 2. Mengirimkan perintah `/newbot`.
-3. Menentukan nama tampilan bot (misal: `Chatbot Akademika Admin Bot`) dan username bot yang berakhiran `bot`.
-4. Menyimpan **HTTP API Token** yang diberikan oleh BotFather ke dalam file `.env` (tidak diunggah ke GitHub).
-5. Membuka chat bot yang telah dibuat dan mengirim pesan awal `/start` agar bot mengenali percakapan.
-6. Mendapatkan **Telegram Chat ID** admin (dapat langsung terlihat pada balasan `/start` dari bot atau melalui `@userinfobot`) dan menyimpannya pada variabel `TELEGRAM_CHAT_ID` di `.env`.
+3. Menentukan nama tampilan bot: **`Chatbot Akademika Admin`**.
+4. Menentukan username bot: **`@chatbot_akademika_paw_bot`**.
+5. Menyimpan **HTTP API Token** dari BotFather ke file `.env` (tidak diunggah ke GitHub).
+6. Membuka chat bot `@chatbot_akademika_paw_bot` dan mengirim `/start` untuk memperoleh **Telegram Chat ID** admin lalu menyimpannya ke variabel `TELEGRAM_CHAT_ID` di `.env`.
 
-### Bukti Screenshot Pembuatan Bot
-> *[Tambahkan screenshot pembuatan bot di @BotFather (sensor bagian token!) ke `tugas/images/week14-01-botfather.png`]*
-
+### Bukti Screenshot Pembuatan Bot (Token Disensor)
 ![Pembuatan Bot via BotFather](images/week14-01-botfather.png)
 
 ---
 
 ## 3. Konfigurasi Environment & Keamanan Kredensial
 
-Konfigurasi kredensial Telegram disimpan secara terpisah pada file `.env` (yang terdaftar di `.gitignore`) dan terdokumentasi dengan nilai *placeholder* pada `.env.example`:
+Konfigurasi kredensial Telegram disimpan secara terpisah pada file `.env` (terdaftar di `.gitignore`) dan terdokumentasi dengan nilai *placeholder* pada `.env.example`:
 
 ```env
 # Konfigurasi Telegram Bot (Week 14)
@@ -50,15 +49,15 @@ TELEGRAM_CHAT_ID=your_chat_id
 ```
 
 ### Penjelasan Konfigurasi & Keamanan
-- **`TELEGRAM_BOT_TOKEN`**: Token rahasia dari `@BotFather` yang hanya dibaca di sisi backend melalui `config/telegram.js`.
+- **`TELEGRAM_BOT_TOKEN`**: Token rahasia dari `@BotFather` yang hanya dibaca di sisi backend melalui `config/telegram.js` untuk menginisialisasi instance `Bot` (`node-telegram-bot-api` v2).
 - **`TELEGRAM_CHAT_ID`**: Chat ID akun Telegram admin tujuan notifikasi otomatis sekaligus *whitelist* otorisasi command administratif (mendukung lebih dari satu admin dipisahkan koma).
 - **Perlindungan Kebocoran Kredensial:**
-  - File `.env` masuk `.gitignore` sehingga token tidak pernah ter-commit ke GitHub.
-  - Fungsi `maskTelegramToken()` pada `services/telegram.service.js` dan `bot/bot.js` otomatis menyensor pola token (`bot[REDACTED_TOKEN]`) jika terjadi error jaringan/API pada log terminal.
+  - File `.env` masuk `.gitignore` sehingga token bot dan kredensial rahasia tidak pernah ter-commit ke GitHub.
+  - Fungsi `maskTelegramToken()` pada `services/telegram.service.js` dan `bot/bot.js` menyensor pola token (`bot[REDACTED_TOKEN]`) apabila terjadi error pada log terminal.
 - **Mekanisme Long Polling (`config/telegram.js` & `bot/bot.js`):**
-  - Instance `TelegramBot` dibuat dengan `{ polling: { autoStart: false } }` sehingga polling tidak berjalan saat proses *automated test* (`NODE_ENV=test`).
+  - Instance `Bot` tidak memulai polling saat file di-`require`, sehingga lingkungan *automated test* (`NODE_ENV=test`) tetap bersih tanpa membuka koneksi polling.
   - Fungsi `startBot()` dilengkapi *singleton guard* (`isBotStarted`) agar hanya terdapat **satu proses polling aktif** untuk satu token (mencegah `409 Conflict`).
-  - `app.js` memasang *graceful shutdown* (`SIGINT`/`SIGTERM`) yang memanggil `stopBot()` sebelum keluar agar koneksi polling ditutup dengan bersih.
+  - `app.js` memasang *graceful shutdown* (`SIGINT`/`SIGTERM`) yang memanggil `stopBot()` sebelum proses berakhir.
 
 ---
 
@@ -69,21 +68,21 @@ Agar logika bisnis tidak terduplikasi antara halaman web dan Telegram Bot, selur
 ```text
 PAW-Project-ChatbotAkademika/
 ├── config/
-│   └── telegram.js               # Inisialisasi singleton TelegramBot & pembacaan .env
+│   └── telegram.js               # Inisialisasi singleton Bot (node-telegram-bot-api v2) & baca .env
 ├── services/
 │   ├── faq.service.js            # SHARED SERVICE (DRY): CRUD, search, validasi, format teks, & trigger notif
 │   └── telegram.service.js       # Pengiriman pesan aman, otorisasi admin, & format notifikasi FAQ
 ├── bot/
-│   ├── bot.js                    # Runner Long Polling singleton, registrasi handler, & graceful stop
+│   ├── bot.js                    # Runner Long Polling singleton, middleware log, handler, & graceful stop
 │   └── handlers/
-│       ├── start.handler.js      # Command /start & /help (info admin vs non-admin + tampil Chat ID)
+│       ├── start.handler.js      # Command /start & /help (menu admin vs info non-admin + Chat ID)
 │       ├── faq.handler.js        # Command admin: /faq, /cari, /tambah, /hapus (reuse faq.service.js)
-│       └── status.handler.js     # Command admin: /status (kesehatan server, PostgreSQL, FAQ, AIML, Gemini)
+│       └── status.handler.js     # Command admin: /status (server, PostgreSQL, FAQ, AIML, Gemini)
 ├── routes/
 │   └── telegram.routes.js        # Endpoint Webhook opsional (nonaktif secara default karena pakai Long Polling)
 └── controllers/
-    ├── apiController.js          # Memanggil faqService (otomatis memicu notifikasi Telegram setelah sukses DB)
-    └── viewController.js         # Memanggil faqService untuk render halaman web Beranda & Dashboard Admin
+    ├── apiController.js          # Memanggil faqService (memicu notifikasi Telegram setelah sukses DB)
+    └── viewController.js         # Memanggil faqService untuk render halaman Beranda & Dashboard Admin
 ```
 
 ### Penerapan Prinsip DRY
@@ -97,33 +96,20 @@ Fungsi pada `services/faq.service.js` (`getAllFaqs`, `createFaq`, `updateFaq`, `
 ## 5. Notifikasi Otomatis Proses Bisnis Web
 
 ### Skenario Proses Bisnis
-Pada aplikasi **Chatbot Akademika**, proses bisnis yang menghasilkan perubahan data adalah **Manajemen Basis Pengetahuan FAQ Akademik** melalui Dashboard Admin (`/admin`) maupun REST API (`/api/faq`):
+Proses bisnis yang diintegrasikan pada **Chatbot Akademika** adalah **Manajemen Basis Pengetahuan FAQ Akademik** melalui Dashboard Admin (`/admin`) maupun REST API (`/api/faq`):
 - **Tambah FAQ Baru (`POST /api/faq`)** → Mengirim notifikasi `FAQ AKADEMIK BARU DITAMBAHKAN`
 - **Perbarui FAQ (`PUT /api/faq/:id`)** → Mengirim notifikasi `FAQ AKADEMIK DIPERBARUI`
 - **Hapus FAQ (`DELETE /api/faq/:id`)** → Mengirim notifikasi `FAQ AKADEMIK DIHAPUS`
 
-Notifikasi dipicu dari dalam `services/faq.service.js` **hanya setelah** operasi database PostgreSQL (Sequelize) berhasil dieksekusi, dan dibungkus `try/catch` pada `services/telegram.service.js` agar apabila jaringan atau API Telegram mengalami kegagalan, **proses bisnis pada web tetap berjalan dan mengembalikan status sukses (`201`/`200`)**.
-
-### Format Notifikasi yang Dikirim ke Telegram Admin
-```text
-FAQ AKADEMIK BARU DITAMBAHKAN
-
-ID FAQ: #12
-Kategori: KRS
-Pertanyaan: Kapan batas revisi KRS?
-Jawaban: Batas revisi KRS dilakukan pada minggu kedua perkuliahan melalui portal SIAKAD.
-Sumber: Aplikasi Web (Admin Dashboard / REST API)
-Waktu: 25/12/2026 20:30:00
-
-Status: Berhasil disimpan ke PostgreSQL
-```
+Notifikasi dipicu dari dalam `services/faq.service.js` **hanya setelah** operasi database PostgreSQL (Sequelize) berhasil disimpan, dan dibungkus `try/catch` pada `services/telegram.service.js` agar apabila jaringan atau API Telegram mengalami kegagalan, **proses bisnis web tetap berhasil (`201`/`200`)**.
 
 ### Bukti Screenshot Proses Bisnis Web & Notifikasi Telegram
-> *[Tambahkan screenshot aksi CRUD FAQ di Dashboard Admin Web ke `tugas/images/week14-02-web-faq-crud.png` dan notifikasi yang masuk di Telegram ke `tugas/images/week14-03-telegram-notif.png`]*
 
-| Proses Bisnis di Web (`/admin`) | Notifikasi Otomatis Masuk di Telegram Admin |
+| Proses Bisnis di Web (`/admin` — Tambah FAQ `#12`) | Notifikasi Otomatis Masuk di Telegram Admin |
 |---|---|
 | ![Proses Bisnis Web](images/week14-02-web-faq-crud.png) | ![Notifikasi Telegram](images/week14-03-telegram-notif.png) |
+
+**Penjelasan:** Ketika admin menambahkan entri FAQ baru melalui halaman **Dasbor Admin** (`ID #12`, Kategori: `Yudisium`, Pertanyaan: `kapan jadwalnya`, Jawaban: `coba`), total FAQ pada dashboard bertambah menjadi `11 entri tersimpan` (`8 bidang akademik`) dan pada detik yang sama (`11:09:39`) backend langsung mengirimkan notifikasi detail perubahan data ke Telegram admin dengan status `Berhasil disimpan ke PostgreSQL`.
 
 ---
 
@@ -131,52 +117,62 @@ Status: Berhasil disimpan ke PostgreSQL
 
 | Command | Akses | Sumber Data / Service | Fungsi |
 | :--- | :---: | :--- | :--- |
-| `/start` / `/help` | Publik (Respon dibedakan Admin vs Non-Admin) | `config/appConfig.js`, `telegramService` | Menampilkan daftar perintah untuk admin, atau pesan informasi + Chat ID untuk pengguna non-admin. |
+| `/start` / `/help` | Publik (Respon dibedakan Admin vs Non-Admin) | `config/appConfig.js`, `telegramService` | Menampilkan daftar perintah untuk admin, atau pesan pembatasan + Chat ID untuk non-admin. |
 | `/faq` | **Admin Only** | `faqService.getAllFaqs()` & `formatFaqListText()` | Mengambil seluruh daftar FAQ akademik dan ringkasan per kategori langsung dari PostgreSQL. |
 | `/cari <kata_kunci>` | **Admin Only** | `faqService.getAllFaqs(keyword)` | Mencari FAQ akademik secara aman (*parameterized query* `Op.iLike`) dari PostgreSQL. |
 | `/status` | **Admin Only** | `sequelize.authenticate()`, `faqService`, `aimlService`, `geminiConfig` | Mengecek status server, koneksi PostgreSQL, total FAQ aktif, jumlah pola AIML, memori, uptime, dan model Gemini. |
 | `/tambah <kategori> \| <pertanyaan> \| <jawaban>` | **Admin Only** | `faqService.validateAndSanitizeFaqPayload()` & `createFaq()` | Memvalidasi, membersihkan input (sanitasi XSS), dan menambahkan FAQ baru langsung dari Telegram ke PostgreSQL. |
 | `/hapus <id>` | **Admin Only** | `faqService.deleteFaq()` | Menghapus data FAQ berdasarkan ID dari PostgreSQL langsung melalui Telegram. |
 
-### Pembatasan Akses Admin
-Seluruh command administratif (`/faq`, `/cari`, `/status`, `/tambah`, `/hapus`) diverifikasi menggunakan `telegramService.isAdminChat(msg.chat.id)` terhadap `TELEGRAM_CHAT_ID`. Jika pengguna di luar admin mencoba mengeksekusi perintah tersebut, bot menolak permintaan secara sopan dan **tidak** mengakses atau memodifikasi database.
+### Bukti Screenshot Bot Command & Otorisasi Admin
 
-### Bukti Screenshot Bot Command & Respons Bot
-> *[Tambahkan screenshot eksekusi command `/start`, `/faq`, `/cari`, `/status` di Telegram ke `tugas/images/week14-04-bot-commands.png`]*
+| Command `/start` (Mode Admin Terdaftar) | Command `/faq` (Live Data PostgreSQL) |
+|---|---|
+| ![Command /start Admin](images/week14-04a-cmd-start.png) | ![Command /faq](images/week14-04b-cmd-faq.png) |
 
-![Eksekusi Bot Command di Telegram](images/week14-04-bot-commands.png)
+| Command `/cari KRS` (Pencarian Parameterized DB) | Command `/status` (Monitoring Sistem & DB) |
+|---|---|
+| ![Command /cari KRS](images/week14-04c-cmd-cari.png) | ![Command /status](images/week14-04d-cmd-status.png) |
+
+#### Bukti Pembatasan Akses Sebelum Chat ID Terdaftar sebagai Admin
+![Pembatasan Akses Non-Admin](images/week14-05-auth-guest.png)
+
+**Penjelasan:** Sebelum Chat ID terdaftar pada `TELEGRAM_CHAT_ID`, bot secara otomatis membatasi akses administratif dan hanya menampilkan pesan informasi umum beserta Chat ID pengguna. Setelah Chat ID didaftarkan pada `.env`, seluruh command administratif (`/start`, `/faq`, `/cari KRS`, `/status`) aktif dan menyajikan data riil langsung dari PostgreSQL (`10 FAQ`, `7 kategori`, `19 aturan AIML`, model `gemini-3-flash-preview`, dan mode `Long Polling`).
 
 ---
 
 ## 7. Pengujian Integrasi
 
 ### A. Ringkasan Pengujian Otomatis (`npm test` — Vitest + Supertest)
-Seluruh alur integrasi telah diuji otomatis melalui 3 suite test baru (`tests/unit/services/telegram.service.test.js`, `tests/unit/services/faq.service.test.js`, dan `tests/integration/telegram.test.js`) bersama seluruh 16 suite test proyek sebelumnya:
+Seluruh alur integrasi diuji otomatis melalui 3 suite test baru (`tests/unit/services/telegram.service.test.js`, `tests/unit/services/faq.service.test.js`, dan `tests/integration/telegram.test.js`) bersama seluruh 16 suite test proyek sebelumnya:
 
 - **Total Test Suites:** `19 passed (19)`
 - **Total Test Cases:** `133 passed (133)`
 
-### B. Tabel Skenario Pengujian Integrasi
+### B. Tabel Skenario Pengujian Integrasi (Live & Automated)
 
-| No | Skenario Pengujian | Metode | Hasil yang Diharapkan | Status |
+| No | Skenario Pengujian | Metode | Hasil Pengujian | Status |
 | :---: | :--- | :--- | :--- | :---: |
-| 1 | Jalankan web Express + Telegram Bot (Long Polling) | `npm run dev` & `tests/integration/telegram.test.js` | Server web dan 1 proses polling bot aktif bersamaan tanpa konflik; guard singleton menolak polling ganda. | **Lulus** |
-| 2 | Tambah, Ubah, Hapus FAQ lewat Web / REST API (`/api/faq`) | Dashboard `/admin` & Supertest | Operasi database sukses (`201`/`200`) dan notifikasi Telegram berisi detail ID, kategori, pertanyaan, & status terkirim ke admin. | **Lulus** |
-| 3 | Input FAQ invalid pada Web (`400 Bad Request`) | Supertest `POST /api/faq` | Validasi menolak payload invalid dan **tidak** mengirim notifikasi Telegram palsu. | **Lulus** |
-| 4 | Eksekusi command `/start`, `/faq`, `/cari`, `/status`, `/tambah`, `/hapus` oleh Admin | Telegram & Integration Test | Bot merespons cepat menggunakan data real dari PostgreSQL melalui shared `faqService` (DRY). | **Lulus** |
-| 5 | Eksekusi command administratif oleh Non-Admin | Telegram & Integration Test | Bot mengembalikan pesan *"Akses ditolak"* dan database tidak termodifikasi. | **Lulus** |
-| 6 | Simulasi kegagalan pengiriman notifikasi Telegram (API error / token kosong / jaringan terputus) | Integration Test (`mockRejectedValue`) | Proses CRUD pada web **tetap berhasil (`201`/`200`)**, data tetap tersimpan di PostgreSQL, error tercatat aman tanpa membocorkan token. | **Lulus** |
+| 1 | Jalankan web Express + Telegram Bot (Long Polling) | Live (`node app.js`) & Vitest | Server Express (`:3000`) dan 1 proses Long Polling bot berjalan bersamaan tanpa konflik; guard singleton mencegah duplikasi polling. | **Lulus** |
+| 2 | Tambah FAQ baru (`#12`) lewat halaman Web `/admin` | Live Browser + Telegram | Data tersimpan di PostgreSQL (`201 Created`, 974 ms) dan notifikasi `FAQ AKADEMIK BARU DITAMBAHKAN` langsung masuk ke Telegram admin. | **Lulus** |
+| 3 | Input FAQ invalid pada Web (`400 Bad Request`) | Supertest (`telegram.test.js`) | Validasi menolak payload invalid dan **tidak** mengirim notifikasi Telegram palsu. | **Lulus** |
+| 4 | Eksekusi command `/start`, `/faq`, `/cari KRS`, `/status` oleh Admin | Live Telegram (`@chatbot_akademika_paw_bot`) | Bot merespons akurat dengan data live PostgreSQL melalui shared `faqService` (DRY). | **Lulus** |
+| 5 | Eksekusi command administratif oleh Non-Admin | Live Telegram (`/start` sebelum daftar) & Vitest | Bot menolak akses administratif untuk non-admin dan database tidak termodifikasi. | **Lulus** |
+| 6 | Simulasi kegagalan pengiriman notifikasi Telegram (API error / `502 Bad Gateway`) | Vitest (`mockRejectedValue`) | Proses CRUD pada web **tetap berhasil (`201`/`200`)**, data tetap tersimpan di PostgreSQL, dan token tersensor di log (`[REDACTED_TOKEN]`). | **Lulus** |
 
 ### C. Analisis Kendala & Solusi
-1. **Konflik Polling Ganda (`409 Conflict`) saat Restart / Automated Test:**
-   - *Kendala:* Jika `TelegramBot` langsung mengaktifkan `polling: true` pada saat file di-`require`, menjalankan Vitest atau restart Nodemon dapat memicu dua proses polling bersamaan pada satu token.
-   - *Solusi:* Menggunakan `polling: { autoStart: false }` di `config/telegram.js`, memulai polling secara eksplisit lewat singleton `startBot()` hanya pada entry point `app.js` (`if (require.main === module)`), serta memanggil `stopBot()` pada sinyal `SIGINT`/`SIGTERM`.
-2. **Ketergantungan Proses Bisnis Web terhadap Jaringan Eksternal Telegram:**
-   - *Kendala:* Apabila API Telegram lambat atau gagal merespons, transaksi CRUD di web bisa ikut gagal jika error tidak ditangani.
-   - *Solusi:* Membungkus `bot.sendMessage()` dengan `try/catch` di `services/telegram.service.js` dan selalu memanggil notifikasi **setelah** query database berhasil, sehingga kegagalan notifikasi bersifat *non-blocking / graceful*.
+1. **Perubahan Breaking API pada `node-telegram-bot-api` v2.5.0:**
+   - *Kendala:* Instalasi terbaru `npm install node-telegram-bot-api` memasang versi `2.5.0` yang mengubah antarmuka dari konstruktor default `new TelegramBot(...)` (v0.66) menjadi named export `{ Bot }` dengan pola `bot.hears(...)`, `bot.api.sendMessage({ chat_id, text })`, dan `bot.stop()`, sehingga sempat memunculkan `TypeError: TelegramBot is not a constructor`.
+   - *Solusi:* Menyesuaikan `config/telegram.js`, `services/telegram.service.js`, `bot/bot.js`, seluruh handler di `bot/handlers/`, serta mock test pada `tests/integration/telegram.test.js` ke API v2.5.0 native berbasis `fetch` yang kompatibel penuh dengan Node.js v24 tanpa *deprecation warning*.
+2. **Konflik Polling Ganda (`409 Conflict`) & Pengujian Otomatis:**
+   - *Kendala:* Menjalankan polling otomatis saat file di-`require` dapat memicu polling ganda saat *automated test* atau restart server.
+   - *Solusi:* Polling hanya dimulai secara eksplisit lewat singleton `startBot()` pada `if (require.main === module)` di `app.js`, serta dihentikan bersih lewat `stopBot()` saat sinyal `SIGINT`/`SIGTERM`.
+3. **Resiliensi Proses Bisnis Web terhadap Kegagalan API Telegram:**
+   - *Kendala:* Kegagalan jaringan ke server Telegram tidak boleh menggagalkan transaksi CRUD FAQ di halaman web.
+   - *Solusi:* Seluruh pemanggilan `bot.api.sendMessage()` dibungkus `try/catch` di `services/telegram.service.js` dan dipicu setelah operasi database berhasil, sehingga sifat notifikasi sepenuhnya *fault-tolerant*.
 
 ---
 
 ## 8. Kesimpulan
 
-Integrasi Telegram Bot pada **Chatbot Akademika** telah berhasil diimplementasikan secara modular menggunakan mode **Long Polling**, *shared service layer* sesuai prinsip **DRY** (`services/faq.service.js`), notifikasi otomatis yang tahan terhadap kegagalan API eksternal (*fault-tolerant*), serta pembatasan akses admin pada command administratif (`/faq`, `/cari`, `/status`, `/tambah`, `/hapus`). Seluruh 133 pengujian otomatis (unit & integrasi) berjalan lulus tanpa regresi.
+Integrasi Telegram Bot (`@chatbot_akademika_paw_bot`) pada aplikasi **Chatbot Akademika** telah berhasil dibangun dan diuji secara *end-to-end* (live & otomatis). Aplikasi kini mampu mengirimkan notifikasi otomatis ke admin setiap kali terjadi perubahan data FAQ di halaman web, melayani perintah interaktif admin berbasis data live PostgreSQL melalui *shared service layer* (prinsip **DRY**), menjaga keamanan token dan otorisasi admin, serta lulus seluruh **19 suite / 133 automated tests**.
