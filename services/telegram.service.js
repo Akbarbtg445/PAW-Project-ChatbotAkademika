@@ -87,6 +87,10 @@ const telegramService = {
    * @returns {Promise<{sent: boolean, reason?: string, error?: string}>}
    */
   sendMessage: async (chatId, text, options = {}) => {
+    if (process.env.NODE_ENV === 'test' && telegramService._botOverride === undefined) {
+      return { sent: false, reason: 'TEST_ENV_SKIPPED' };
+    }
+
     const botInstance = telegramService._botOverride !== undefined
       ? telegramService._botOverride
       : telegramConfig.bot;
@@ -100,7 +104,17 @@ const telegramService = {
     }
 
     try {
-      await botInstance.sendMessage(chatId, text, options);
+      if (botInstance.api && typeof botInstance.api.sendMessage === 'function') {
+        await botInstance.api.sendMessage({
+          chat_id: chatId,
+          text,
+          ...options
+        });
+      } else if (typeof botInstance.sendMessage === 'function') {
+        await botInstance.sendMessage(chatId, text, options);
+      } else {
+        return { sent: false, reason: 'BOT_SEND_UNSUPPORTED' };
+      }
       return { sent: true };
     } catch (err) {
       const safeError = maskTelegramToken(err && err.message ? err.message : String(err));
@@ -120,6 +134,10 @@ const telegramService = {
    * @returns {Promise<{sent: boolean, reason?: string, error?: string}>}
    */
   notifyAdminFaqChange: async (action, faq, source = 'Aplikasi Web (Admin Dashboard)') => {
+    if (process.env.NODE_ENV === 'test' && telegramService._botOverride === undefined) {
+      return { sent: false, reason: 'TEST_ENV_SKIPPED' };
+    }
+
     const adminChatId = telegramConfig.getPrimaryAdminChatId();
     const botInstance = telegramService._botOverride !== undefined
       ? telegramService._botOverride

@@ -10,32 +10,36 @@ const { sampleFaqs, validCreateFaqPayload, validUpdateFaqPayload } = require('..
  * Fake TelegramBot untuk menguji command handler & Long Polling secara deterministik
  */
 function createMockTelegramBot() {
-  const textHandlers = [];
+  const hearsHandlers = [];
   const eventListeners = {};
+  const sendMessage = vi.fn().mockResolvedValue({ message_id: 101 });
 
   return {
-    sendMessage: vi.fn().mockResolvedValue({ message_id: 101 }),
-    startPolling: vi.fn(),
-    stopPolling: vi.fn().mockResolvedValue(undefined),
-    onText: vi.fn((regex, cb) => {
-      textHandlers.push({ regex, cb });
+    sendMessage,
+    api: { sendMessage },
+    startPolling: vi.fn().mockResolvedValue(undefined),
+    stop: vi.fn().mockResolvedValue(undefined),
+    catch: vi.fn(),
+    hears: vi.fn((regex, cb) => {
+      hearsHandlers.push({ regex, cb });
     }),
     on: vi.fn((event, cb) => {
       if (!eventListeners[event]) eventListeners[event] = [];
       eventListeners[event].push(cb);
     }),
-    // Simulasi pesan masuk dari Telegram user/admin
+    // Simulasi pesan masuk dari Telegram user/admin (ctx shape v2)
     async simulateIncomingText(chatId, text) {
-      const msg = { chat: { id: chatId }, text };
-      for (const { regex, cb } of textHandlers) {
+      const ctx = { chat: { id: chatId }, message: { chat: { id: chatId }, text }, match: null };
+      for (const { regex, cb } of hearsHandlers) {
         const match = regex.exec(text);
         if (match) {
-          await cb(msg, match);
+          ctx.match = match;
+          await cb(ctx);
         }
       }
       if (eventListeners.message) {
         for (const cb of eventListeners.message) {
-          await cb(msg);
+          await cb(ctx);
         }
       }
     }
@@ -72,21 +76,21 @@ describe('Integration Test - Integrasi Telegram Bot & Proses Bisnis Web (Week 14
       const newId = createRes.body.data.id;
 
       expect(mockBot.sendMessage).toHaveBeenCalledTimes(1);
-      expect(mockBot.sendMessage.mock.calls[0][0]).toBe('987654321');
-      expect(mockBot.sendMessage.mock.calls[0][1]).toContain('FAQ AKADEMIK BARU DITAMBAHKAN');
-      expect(mockBot.sendMessage.mock.calls[0][1]).toContain(`ID FAQ: #${newId}`);
+      expect(mockBot.sendMessage.mock.calls[0][0].chat_id).toBe('987654321');
+      expect(mockBot.sendMessage.mock.calls[0][0].text).toContain('FAQ AKADEMIK BARU DITAMBAHKAN');
+      expect(mockBot.sendMessage.mock.calls[0][0].text).toContain(`ID FAQ: #${newId}`);
 
       // 2. UPDATE FAQ lewat web/API
       const updateRes = await request(app).put(`/api/faq/${newId}`).send(validUpdateFaqPayload);
       expect(updateRes.status).toBe(200);
       expect(mockBot.sendMessage).toHaveBeenCalledTimes(2);
-      expect(mockBot.sendMessage.mock.calls[1][1]).toContain('FAQ AKADEMIK DIPERBARUI');
+      expect(mockBot.sendMessage.mock.calls[1][0].text).toContain('FAQ AKADEMIK DIPERBARUI');
 
       // 3. DELETE FAQ lewat web/API
       const deleteRes = await request(app).delete(`/api/faq/${newId}`);
       expect(deleteRes.status).toBe(200);
       expect(mockBot.sendMessage).toHaveBeenCalledTimes(3);
-      expect(mockBot.sendMessage.mock.calls[2][1]).toContain('FAQ AKADEMIK DIHAPUS');
+      expect(mockBot.sendMessage.mock.calls[2][0].text).toContain('FAQ AKADEMIK DIHAPUS');
     });
 
     it('proses bisnis web TETAP berhasil (201/200) meskipun pengiriman notifikasi Telegram gagal', async () => {
@@ -118,27 +122,29 @@ describe('Integration Test - Integrasi Telegram Bot & Proses Bisnis Web (Week 14
     it('/start menampilkan menu admin untuk TELEGRAM_CHAT_ID dan info terbatas untuk non-admin', async () => {
       await mockBot.simulateIncomingText('987654321', '/start');
       expect(mockBot.sendMessage).toHaveBeenLastCalledWith(
-        '987654321',
-        expect.stringContaining('Daftar Perintah Admin:'),
-        {}
+        expect.objectContaining({
+          chat_id: '987654321',
+          text: expect.stringContaining('Daftar Perintah Admin:')
+        })
       );
 
       await mockBot.simulateIncomingText('111222333', '/start');
       expect(mockBot.sendMessage).toHaveBeenLastCalledWith(
-        '111222333',
-        expect.stringContaining('Chat ID Anda: 111222333'),
-        {}
+        expect.objectContaining({
+          chat_id: '111222333',
+          text: expect.stringContaining('Chat ID Anda: 111222333')
+        })
       );
     });
 
     it('/faq dan /cari mengambil data real dari database melalui shared faqService untuk admin', async () => {
       await mockBot.simulateIncomingText('987654321', '/faq');
-      const faqReply = mockBot.sendMessage.mock.calls.at(-1)[1];
+      const faqReply = mockBot.sendMessage.mock.calls.at(-1)[0].text;
       expect(faqReply).toContain('Total Data: 3 FAQ');
       expect(faqReply).toContain('KRS');
 
       await mockBot.simulateIncomingText('987654321', '/cari KRS');
-      const searchReply = mockBot.sendMessage.mock.calls.at(-1)[1];
+      const searchReply = mockBot.sendMessage.mock.calls.at(-1)[0].text;
       expect(searchReply).toContain('HASIL PENCARIAN FAQ: "KRS"');
       expect(searchReply).toContain('KRS');
     });
@@ -148,13 +154,13 @@ describe('Integration Test - Integrasi Telegram Bot & Proses Bisnis Web (Week 14
         '987654321',
         '/tambah Beasiswa | Bagaimana cara daftar beasiswa? | Pendaftaran beasiswa dibuka melalui portal kemahasiswaan.'
       );
-      const addReply = mockBot.sendMessage.mock.calls.at(-1)[1];
+      const addReply = mockBot.sendMessage.mock.calls.at(-1)[0].text;
       expect(addReply).toContain('FAQ BARU BERHASIL DITAMBAHKAN VIA TELEGRAM');
       expect(addReply).toContain('ID FAQ: #4');
       expect(db.getStore()).toHaveLength(4);
 
       await mockBot.simulateIncomingText('987654321', '/hapus 4');
-      const delReply = mockBot.sendMessage.mock.calls.at(-1)[1];
+      const delReply = mockBot.sendMessage.mock.calls.at(-1)[0].text;
       expect(delReply).toContain('FAQ BERHASIL DIHAPUS VIA TELEGRAM');
       expect(db.getStore()).toHaveLength(3);
     });
@@ -163,7 +169,7 @@ describe('Integration Test - Integrasi Telegram Bot & Proses Bisnis Web (Week 14
       vi.spyOn(sequelize, 'authenticate').mockResolvedValue();
 
       await mockBot.simulateIncomingText('987654321', '/status');
-      const statusReply = mockBot.sendMessage.mock.calls.at(-1)[1];
+      const statusReply = mockBot.sendMessage.mock.calls.at(-1)[0].text;
       expect(statusReply).toContain('STATUS SISTEM CHATBOT AKADEMIKA');
       expect(statusReply).toContain('Total FAQ Aktif: 3 data');
       expect(statusReply).toContain('Mode Telegram: Long Polling');
@@ -182,9 +188,10 @@ describe('Integration Test - Integrasi Telegram Bot & Proses Bisnis Web (Week 14
       for (const cmd of adminCommands) {
         await mockBot.simulateIncomingText(nonAdminId, cmd);
         expect(mockBot.sendMessage).toHaveBeenLastCalledWith(
-          nonAdminId,
-          expect.stringContaining('Akses ditolak'),
-          {}
+          expect.objectContaining({
+            chat_id: nonAdminId,
+            text: expect.stringContaining('Akses ditolak')
+          })
         );
       }
 
@@ -195,9 +202,10 @@ describe('Integration Test - Integrasi Telegram Bot & Proses Bisnis Web (Week 14
     it('membalas dengan pesan panduan saat command tidak dikenali', async () => {
       await mockBot.simulateIncomingText('987654321', '/unknowncmd');
       expect(mockBot.sendMessage).toHaveBeenLastCalledWith(
-        '987654321',
-        expect.stringContaining('tidak dikenali'),
-        {}
+        expect.objectContaining({
+          chat_id: '987654321',
+          text: expect.stringContaining('tidak dikenali')
+        })
       );
     });
   });
@@ -214,7 +222,7 @@ describe('Integration Test - Integrasi Telegram Bot & Proses Bisnis Web (Week 14
 
       const stopped = await stopBot(mockBot);
       expect(stopped).toBe(true);
-      expect(mockBot.stopPolling).toHaveBeenCalledTimes(1);
+      expect(mockBot.stop).toHaveBeenCalledTimes(1);
       expect(getBotState().isBotStarted).toBe(false);
     });
   });

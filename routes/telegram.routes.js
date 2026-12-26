@@ -22,7 +22,9 @@ router.post('/webhook', (req, res) => {
     return res.sendStatus(503);
   }
 
-  bot.processUpdate(req.body);
+  if (typeof bot.handleUpdate === 'function') {
+    bot.handleUpdate(req.body);
+  }
   return res.sendStatus(200);
 });
 

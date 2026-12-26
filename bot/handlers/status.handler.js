@@ -24,8 +24,8 @@ function formatUptime(uptimeSeconds) {
 }
 
 function registerStatusHandler(bot) {
-  const handleStatus = async (msg) => {
-    const chatId = msg && msg.chat ? msg.chat.id : null;
+  const handleStatus = async (ctx) => {
+    const chatId = ctx && ctx.chat ? ctx.chat.id : null;
     if (!chatId) return;
 
     if (!telegramService.isAdminChat(chatId)) {
@@ -70,7 +70,7 @@ function registerStatusHandler(bot) {
     await telegramService.sendMessage(chatId, text);
   };
 
-  bot.onText(/^\/status(?:@\w+)?(?:\s*$)/, handleStatus);
+  bot.hears(/^\/status(?:@\w+)?(?:\s*$)/, handleStatus);
 
   return { handleStatus };
 }

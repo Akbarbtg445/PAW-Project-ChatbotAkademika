@@ -9,7 +9,7 @@
  */
 
 require('dotenv').config();
-const TelegramBot = require('node-telegram-bot-api');
+const { Bot } = require('node-telegram-bot-api');
 
 const PLACEHOLDER_TOKENS = new Set([
   '',
@@ -58,13 +58,11 @@ if (!token && process.env.NODE_ENV !== 'test') {
 }
 
 /**
- * Instance singleton TelegramBot.
- * `polling: { autoStart: false }` memastikan polling hanya dimulai satu kali
- * oleh `startBot()` pada `bot/bot.js` saat aplikasi utama dijalankan.
+ * Instance singleton Telegram Bot (node-telegram-bot-api v2).
+ * Polling tidak otomatis berjalan saat konstruksi; polling dimulai satu kali
+ * secara eksplisit oleh `startBot()` pada `bot/bot.js` saat aplikasi utama dijalankan.
  */
-const bot = token
-  ? new TelegramBot(token, { polling: { autoStart: false } })
-  : null;
+const bot = token ? new Bot(token) : null;
 
 module.exports = {
   bot,

@@ -1,5 +1,5 @@
 /**
- * Telegram Bot Runner (Long Polling Mode)
+ * Telegram Bot Runner (Long Polling Mode - node-telegram-bot-api v2)
  * Mendaftarkan seluruh command handler dan memastikan hanya ada SATU
  * proses Long Polling yang aktif untuk satu bot token.
  */
@@ -22,15 +22,33 @@ const KNOWN_COMMANDS = new Set([
 
 let isBotStarted = false;
 
+function maskToken(message) {
+  if (!message || typeof message !== 'string') return 'Unknown polling error';
+  return message.replace(/bot\d+:[A-Za-z0-9_-]{10,}/g, 'bot[REDACTED_TOKEN]');
+}
+
 function registerAllHandlers(bot) {
+  // Log setiap pesan masuk dari Telegram (memudahkan monitoring & troubleshooting di terminal)
+  if (typeof bot.use === 'function') {
+    bot.use(async (ctx, next) => {
+      const msg = ctx && ctx.message ? ctx.message : null;
+      const chatId = ctx && ctx.chat ? ctx.chat.id : null;
+      if (msg && typeof msg.text === 'string' && process.env.NODE_ENV !== 'test') {
+        console.log(`[TELEGRAM IN] ChatID=${chatId} Text="${msg.text}"`);
+      }
+      return next();
+    });
+  }
+
   registerStartHandler(bot);
   registerFaqHandler(bot);
   registerStatusHandler(bot);
 
   // Fallback untuk command yang tidak dikenal agar bot tetap responsif
-  bot.on('message', async (msg) => {
+  bot.on('message', async (ctx) => {
+    const msg = ctx && ctx.message ? ctx.message : ctx;
     const text = msg && typeof msg.text === 'string' ? msg.text.trim() : '';
-    const chatId = msg && msg.chat ? msg.chat.id : null;
+    const chatId = (ctx && ctx.chat ? ctx.chat.id : null) || (msg && msg.chat ? msg.chat.id : null);
     if (!chatId || !text.startsWith('/')) return;
 
     const commandName = text.split(/\s+/)[0].split('@')[0].toLowerCase();
@@ -63,15 +81,19 @@ function startBot(customBot = telegramConfig.bot) {
 
   registerAllHandlers(customBot);
 
-  customBot.on('polling_error', (err) => {
-    const safeMsg = err && err.message
-      ? err.message.replace(/bot\d+:[A-Za-z0-9_-]{10,}/g, 'bot[REDACTED_TOKEN]')
-      : 'Unknown polling error';
-    console.error(`[TELEGRAM POLLING ERROR]: ${safeMsg}`);
-  });
+  if (typeof customBot.catch === 'function') {
+    customBot.catch((err) => {
+      console.error(`[TELEGRAM BOT ERROR]: ${maskToken(err && err.message ? err.message : String(err))}`);
+    });
+  }
 
   if (typeof customBot.startPolling === 'function') {
-    customBot.startPolling();
+    const pollingPromise = customBot.startPolling();
+    if (pollingPromise && typeof pollingPromise.catch === 'function') {
+      pollingPromise.catch((err) => {
+        console.error(`[TELEGRAM POLLING ERROR]: ${maskToken(err && err.message ? err.message : String(err))}`);
+      });
+    }
   }
 
   isBotStarted = true;
@@ -88,7 +110,9 @@ async function stopBot(customBot = telegramConfig.bot) {
   }
 
   try {
-    if (typeof customBot.stopPolling === 'function') {
+    if (typeof customBot.stop === 'function') {
+      await customBot.stop();
+    } else if (typeof customBot.stopPolling === 'function') {
       await customBot.stopPolling();
     }
   } catch (err) {

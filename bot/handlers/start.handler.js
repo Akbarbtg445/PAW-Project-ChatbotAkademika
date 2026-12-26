@@ -36,8 +36,8 @@ function buildGuestStartText(chatId) {
 }
 
 function registerStartHandler(bot) {
-  const handleStartOrHelp = async (msg) => {
-    const chatId = msg && msg.chat ? msg.chat.id : null;
+  const handleStartOrHelp = async (ctx) => {
+    const chatId = ctx && ctx.chat ? ctx.chat.id : null;
     if (!chatId) return;
 
     const text = telegramService.isAdminChat(chatId)
@@ -47,8 +47,8 @@ function registerStartHandler(bot) {
     await telegramService.sendMessage(chatId, text);
   };
 
-  bot.onText(/^\/start(?:@\w+)?(?:\s|$)/, handleStartOrHelp);
-  bot.onText(/^\/help(?:@\w+)?(?:\s|$)/, handleStartOrHelp);
+  bot.hears(/^\/start(?:@\w+)?(?:\s|$)/, handleStartOrHelp);
+  bot.hears(/^\/help(?:@\w+)?(?:\s|$)/, handleStartOrHelp);
 
   return { handleStartOrHelp };
 }
