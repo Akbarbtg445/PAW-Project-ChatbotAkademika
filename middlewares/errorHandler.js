@@ -27,6 +27,16 @@ function maskSensitiveText(text) {
  */
 function errorHandler(err, req, res, _next) {
   const requestId = req && req.requestId ? req.requestId : null;
+
+  // Tangani payload JSON rusak dari express.json() dengan respons 400 yang jelas
+  if (err && (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400))) {
+    return res.status(400).json({
+      status: 'fail',
+      message: 'Format JSON pada body request tidak valid.',
+      request_id: requestId
+    });
+  }
+
   const safeMessage = maskSensitiveText(err && err.message ? err.message : String(err));
 
   if (process.env.NODE_ENV !== 'test') {
