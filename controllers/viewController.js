@@ -9,7 +9,11 @@ const { escapeForScriptJson } = require('../utils/sanitizer');
 
 const viewController = {
   /**
-   * Menampilkan halaman beranda Chatbot Akademika
+   * Merender halaman beranda Chatbot Akademika beserta pertanyaan populer dari PostgreSQL.
+   * @async
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
    */
   renderHome: async (req, res) => {
     try {
@@ -54,7 +58,10 @@ const viewController = {
   },
 
   /**
-   * Menampilkan halaman login staff admin
+   * Merender halaman login staff admin BAAK.
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {void}
    */
   renderLogin: (req, res) => {
     res.render('login', {
@@ -65,7 +72,11 @@ const viewController = {
   },
 
   /**
-   * Menampilkan halaman admin dashboard (mendukung pencarian database ?search= secara aman)
+   * Merender halaman dashboard admin BAAK dengan dukungan pencarian database `?search=`.
+   * @async
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<void>}
    */
   renderAdmin: async (req, res) => {
     try {
