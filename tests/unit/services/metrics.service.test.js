@@ -59,4 +59,11 @@ describe('Unit Test - services/metrics.service', () => {
     expect(logs[0].request_id).toBe('req-15');
     expect(logs[49].request_id).toBe('req-64');
   });
+
+  it('calculatePercentile menangani edge case array kosong, satu elemen, dan urutan acak', () => {
+    expect(metricsService.calculatePercentile([], 50)).toBe(0);
+    expect(metricsService.calculatePercentile([42], 99)).toBe(42);
+    expect(metricsService.calculatePercentile([100, 10, 50, 20, 80], 50)).toBe(50);
+    expect(metricsService.calculatePercentile([100, 10, 50, 20, 80], 95)).toBe(100);
+  });
 });
