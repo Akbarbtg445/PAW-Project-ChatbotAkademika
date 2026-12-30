@@ -13,61 +13,15 @@
 
 const FaqModel = require('../models/faqModel');
 const telegramService = require('./telegram.service');
-const { sanitizeText } = require('../utils/sanitizer');
+const {
+  validateFaqIdValue,
+  validateAndSanitizeFaqPayload
+} = require('../utils/faqValidator');
 
 const TELEGRAM_MAX_MESSAGE_LENGTH = 3900;
 
-/**
- * Validasi dan sanitasi payload FAQ agar dapat dipakai ulang
- * baik dari REST API maupun dari command Telegram admin.
- * @param {{ kategori?: string, pertanyaan?: string, jawaban?: string }} payload
- */
-function validateAndSanitizeFaqPayload(payload = {}) {
-  const { kategori, pertanyaan, jawaban } = payload;
-
-  if (
-    kategori === undefined || kategori === null ||
-    pertanyaan === undefined || pertanyaan === null ||
-    jawaban === undefined || jawaban === null
-  ) {
-    return { valid: false, message: 'Field kategori, pertanyaan, dan jawaban wajib diisi.' };
-  }
-
-  if (typeof kategori !== 'string' || typeof pertanyaan !== 'string' || typeof jawaban !== 'string') {
-    return { valid: false, message: 'Field kategori, pertanyaan, dan jawaban harus bertipe teks.' };
-  }
-
-  const cleanKategori = sanitizeText(kategori);
-  const cleanPertanyaan = sanitizeText(pertanyaan);
-  const cleanJawaban = sanitizeText(jawaban);
-
-  if (!cleanKategori || !cleanPertanyaan || !cleanJawaban) {
-    return { valid: false, message: 'Field kategori, pertanyaan, dan jawaban tidak boleh kosong.' };
-  }
-
-  if (cleanKategori.length < 2 || cleanKategori.length > 100) {
-    return { valid: false, message: 'Kategori harus memiliki panjang antara 2 hingga 100 karakter.' };
-  }
-
-  if (cleanPertanyaan.length < 3 || cleanPertanyaan.length > 500) {
-    return { valid: false, message: 'Pertanyaan harus memiliki panjang antara 3 hingga 500 karakter.' };
-  }
-
-  if (cleanJawaban.length < 3 || cleanJawaban.length > 2000) {
-    return { valid: false, message: 'Jawaban harus memiliki panjang antara 3 hingga 2000 karakter.' };
-  }
-
-  return {
-    valid: true,
-    data: {
-      kategori: cleanKategori,
-      pertanyaan: cleanPertanyaan,
-      jawaban: cleanJawaban
-    }
-  };
-}
-
 const faqService = {
+  validateFaqIdValue,
   validateAndSanitizeFaqPayload,
 
   /**
