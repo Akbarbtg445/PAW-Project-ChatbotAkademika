@@ -15,7 +15,8 @@ class AimlService {
   }
 
   /**
-   * Membaca dan mem-parsing berkas XML AIML
+   * Membaca dan mem-parsing berkas XML AIML menjadi daftar aturan regex terurut.
+   * @returns {void}
    */
   loadAiml() {
     try {
@@ -70,8 +71,9 @@ class AimlService {
   }
 
   /**
-   * Mengonversi pola AIML (dengan wildcard * dan _) menjadi Regular Expression
-   * Contoh: "* ALUR KRS *" menjadi regex pola
+   * Mengonversi pola AIML (dengan wildcard `*` dan `_`) menjadi Regular Expression.
+   * @param {string} pattern - Pola AIML mentah (contoh: `* ALUR KRS *`).
+   * @returns {{regex: RegExp, isExact: boolean}} Objek regex hasil kompilasi dan flag exact match.
    */
   compilePattern(pattern) {
     const isExact = !pattern.includes('*') && !pattern.includes('_');
@@ -108,7 +110,8 @@ class AimlService {
   }
 
   /**
-   * Mengambil statistik jumlah rule AIML
+   * Mengambil statistik jumlah rule AIML yang berhasil dimuat.
+   * @returns {number} Jumlah kategori aturan AIML aktif.
    */
   getRuleCount() {
     return this.rules.length;
