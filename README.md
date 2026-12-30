@@ -1,23 +1,27 @@
 # Chatbot Akademika (PAW-Project-ChatbotAkademika)
 
-**Tugas Praktikum Pengembangan Aplikasi Web (PAW) - Project Berkelanjutan (Week 7 – Week 14)**  
-*Integrasi Telegram Bot (Long Polling & DRY), Generative AI Google Gemini, AIML Pattern Engine, Database PostgreSQL (Sequelize ORM), Security Hardening, Automated Testing, dan Arsitektur MVC*
+**Tugas Praktikum Pengembangan Aplikasi Web (PAW) - Project Berkelanjutan (Week 7 – Week 15)**  
+*Express.js MVC, PostgreSQL (Sequelize ORM), Hybrid AI (AIML + Google Gemini), Security Hardening, Telegram Bot (Long Polling & DRY), Performance Monitoring, E2E & Load Testing*
 
 ---
 
 ## 📌 Deskripsi Proyek
-**Chatbot Akademika** adalah aplikasi web asisten cerdas yang dirancang untuk membantu mahasiswa memperoleh informasi akademik kampus secara cepat, konsisten, dan terpusat. Berdasarkan Product Requirements Document (PRD), sistem ini menangani informasi jadwal kuliah, kalender akademik, alur pengisian KRS, dan prosedur administrasi BAAK.
+**Chatbot Akademika** adalah aplikasi web asisten cerdas yang dirancang untuk membantu mahasiswa memperoleh informasi akademik kampus secara cepat, konsisten, dan terpusat. Berdasarkan Product Requirements Document (PRD), sistem ini menangani informasi jadwal kuliah, kalender akademik, alur pengisian KRS, syarat UTS/UAS, pengajuan skripsi, dan prosedur administrasi BAAK.
 
-- **Week 7:** Membangun fondasi arsitektur **Model-View-Controller (MVC)** menggunakan Express.js, integrasi frontend dinamis dengan EJS & Tailwind CSS CDN, penyediaan REST API awal (`/api/status` & `/api/produk`), serta **Middleware Logger**.
-- **Week 8 (Lanjutan):** Mengintegrasikan aplikasi dengan **database PostgreSQL**, mengimplementasikan **endpoint REST API Full CRUD (`GET`, `POST`, `PUT`, `DELETE`)** pada resource `/api/faq`, dan menghubungkan halaman frontend secara langsung dengan database PostgreSQL tanpa data statis.
-- **Week 9 (Lanjutan):** Mengintegrasikan **Generative AI Google Gemini**, menerapkan **Context-Based AI Response** berbasis data riil dari PostgreSQL, menerapkan **Prompt Engineering & AI Guardrail** (defense in depth), menyediakan endpoint `POST /api/chat`, serta menghubungkannya ke antarmuka percakapan interaktif di frontend.
+### Ringkasan Evolusi Fitur (Week 7 – Week 15)
+- **Week 7 – 8:** Fondasi arsitektur **MVC** (`Express.js` + `EJS` + Tailwind CDN), integrasi **PostgreSQL**, REST API Full CRUD `/api/faq`, dan Middleware Logger.
+- **Week 9:** Arsitektur **Hybrid AI** (*Layer 1 AIML Pattern Engine* 19 aturan XML + *Layer 2 Google Gemini AI* dengan *PostgreSQL Context Grounding*), AI Guardrails (*Defense in Depth*), serta Portal Login (`/login`) & Dasbor Admin (`/admin`).
+- **Week 11:** Migrasi akses data ke **Sequelize ORM** (migrations & seeders) serta **Unit & Integration Testing** (`Vitest`, `Supertest`, `@vitest/coverage-v8`).
+- **Week 12:** **Security Hardening** — validasi server-side ketat, sanitasi HTML/XSS, auto-escape EJS (`<%= %>`), parameterized query SQL (`Op.iLike`), dan HTTP Security Headers (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`).
+- **Week 13:** **Desain UML 2.5 Lengkap** (4 Behaviour + 4 Structure Diagram Mermaid di `uml/`) serta **Evaluasi AI Generatif** (relevansi 3 kategori input, error handling `503`/`429`, 5x latency, 3x konsistensi, dan `usageMetadata` token).
+- **Week 14:** **Integrasi Telegram Bot** (`node-telegram-bot-api` v2.5.0 mode **Long Polling** singleton) dengan notifikasi otomatis perubahan FAQ, 7 command admin berbasis live DB, otorisasi `TELEGRAM_CHAT_ID`, dan shared service **DRY** (`services/faq.service.js`).
+- **Week 15:** **Code Review, 2 Sesi Refactoring (DRY Validator, Shared Uptime, Global Error Handler)**, **Performance Monitoring** (`X-Request-Id`, structured JSON logs, `GET /health`, `GET /ready`, `GET /api/metrics` dengan `p50/p95/p99`), skrip **E2E Testing** (`npm run test:e2e`), **Load Testing** (`npm run test:load`), **JSDoc**, dan pembaruan dokumentasi.
 
-### Materi yang kedemo di project ini (Week 9):
-1. **Arsitektur Hybrid (AIML + LLM):** Pertanyaan pengguna dicek terlebih dahulu ke AIML Pattern Engine (rule-based), jika tidak cocok baru di-fallback ke Google Gemini AI (generative). Setiap jawaban diberi badge sumber: `AIML Pattern Engine` atau `Google Gemini AI + PostgreSQL`.
-2. **Integrasi LLM di server (Gemini API):** API key aman di `.env`, frontend hanya berbicara ke Express backend.
-3. **Prompt engineering & guardrail:** Menolak pertanyaan di luar konteks aplikasi (misal minta kode game, resep, dsb.) dan mengarahkan kembali ke topik akademik.
-4. **Defense in depth:** Validasi ganda baik di level kode backend (`middlewares/validateChatInput.js`) maupun di level prompt instruksi sistem (`services/gemini.service.js`).
-5. **Autentikasi & Dasbor Admin BAAK:** Halaman login admin (`/login`) dan dasbor manajemen FAQ (`/admin`) untuk staff administrasi mengelola basis pengetahuan chatbot.
+### Teknologi & Dependency Utama (`package.json`)
+- **Backend & View:** Node.js, `express ^4.19.2`, `ejs ^3.1.10`, `dotenv ^18.0.10`
+- **Database & ORM:** PostgreSQL (`pg ^8.23.1`), `sequelize ^6.37.8`, `sequelize-cli ^6.6.5`
+- **AI & Messaging:** `@google/generative-ai ^0.24.1`, AIML XML Engine (`data/aiml/akademik.aiml`), `node-telegram-bot-api ^2.5.0`
+- **Testing & Monitoring:** `vitest ^5.1.2`, `supertest ^7.3.2`, `@vitest/coverage-v8 ^5.1.2`, custom HTTP E2E (`scripts/e2e-test.js`) & Load Testing (`scripts/load-test.js`)
 
 ---
 
