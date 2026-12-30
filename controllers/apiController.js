@@ -15,8 +15,10 @@ const { getFormattedTimestamp, formatUptime } = require('../utils/responseFormat
 
 const apiController = {
   /**
-   * GET /api/status
-   * Mengembalikan status aplikasi dan server dalam format JSON
+   * GET /api/status — Mengembalikan status aplikasi dan server dalam format JSON.
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {import('express').Response} Respons JSON status server.
    */
   getStatus: (req, res) => {
     const uptimeFormatted = formatUptime(process.uptime());
@@ -36,8 +38,11 @@ const apiController = {
   },
 
   /**
-   * GET /api/faq
-   * Mengambil seluruh data FAQ dari PostgreSQL (mendukung pencarian parameterized ?search=)
+   * GET /api/faq — Mengambil seluruh data FAQ dari PostgreSQL (mendukung `?search=`).
+   * @async
+   * @param {import('express').Request} req - Express request object.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<import('express').Response>} Respons JSON daftar FAQ.
    */
   getAllFaq: async (req, res) => {
     try {
@@ -62,8 +67,11 @@ const apiController = {
   },
 
   /**
-   * GET /api/faq/:id
-   * Mengambil detail satu data FAQ berdasarkan ID
+   * GET /api/faq/:id — Mengambil detail satu data FAQ berdasarkan ID.
+   * @async
+   * @param {import('express').Request} req - Express request object dengan `params.id`.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<import('express').Response>} Respons JSON detail FAQ atau 404.
    */
   getFaqById: async (req, res) => {
     try {
@@ -88,8 +96,11 @@ const apiController = {
   },
 
   /**
-   * POST /api/faq
-   * Menambahkan data FAQ baru ke PostgreSQL
+   * POST /api/faq — Menambahkan data FAQ baru ke PostgreSQL dan memicu notifikasi Telegram.
+   * @async
+   * @param {import('express').Request} req - Express request object dengan body FAQ.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<import('express').Response>} Respons JSON 201 atau error.
    */
   createFaq: async (req, res) => {
     try {
@@ -120,8 +131,11 @@ const apiController = {
   },
 
   /**
-   * PUT /api/faq/:id
-   * Memperbarui data FAQ berdasarkan ID
+   * PUT /api/faq/:id — Memperbarui data FAQ berdasarkan ID.
+   * @async
+   * @param {import('express').Request} req - Express request object dengan `params.id` dan body baru.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<import('express').Response>} Respons JSON 200 atau 404.
    */
   updateFaq: async (req, res) => {
     try {
@@ -160,8 +174,11 @@ const apiController = {
   },
 
   /**
-   * DELETE /api/faq/:id
-   * Menghapus data FAQ berdasarkan ID
+   * DELETE /api/faq/:id — Menghapus data FAQ berdasarkan ID.
+   * @async
+   * @param {import('express').Request} req - Express request object dengan `params.id`.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<import('express').Response>} Respons JSON 200 atau 404.
    */
   deleteFaq: async (req, res) => {
     try {
