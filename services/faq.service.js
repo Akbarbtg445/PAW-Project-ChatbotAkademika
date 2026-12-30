@@ -25,8 +25,10 @@ const faqService = {
   validateAndSanitizeFaqPayload,
 
   /**
-   * Mengambil seluruh FAQ atau mencari FAQ berdasarkan kata kunci (parameterized query)
-   * @param {string} [search]
+   * Mengambil seluruh FAQ atau mencari FAQ berdasarkan kata kunci (parameterized query).
+   * @async
+   * @param {string} [search=''] - Kata kunci pencarian opsional.
+   * @returns {Promise<Array<Object>>} Daftar entri FAQ dari PostgreSQL.
    */
   getAllFaqs: async (search = '') => {
     const cleanSearch = typeof search === 'string' ? search.trim() : '';
@@ -34,8 +36,10 @@ const faqService = {
   },
 
   /**
-   * Mengambil satu FAQ berdasarkan ID
-   * @param {string|number} id
+   * Mengambil satu FAQ berdasarkan ID.
+   * @async
+   * @param {string|number} id - ID FAQ pada tabel `faq_akademik`.
+   * @returns {Promise<Object|null>} Objek FAQ atau null jika tidak ditemukan.
    */
   getFaqById: async (id) => {
     return FaqModel.getById(id);
@@ -43,7 +47,11 @@ const faqService = {
 
   /**
    * Menyimpan FAQ baru ke database dan mengirim notifikasi ke Telegram admin
-   * SETELAH data berhasil tersimpan.
+   * setelah data berhasil tersimpan.
+   * @async
+   * @param {{kategori: string, pertanyaan: string, jawaban: string}} data - Data FAQ tervalidasi.
+   * @param {{notify?: boolean, source?: string}} [options={}] - Opsi pengiriman notifikasi.
+   * @returns {Promise<Object>} Entri FAQ yang baru tersimpan.
    */
   createFaq: async ({ kategori, pertanyaan, jawaban }, options = {}) => {
     const { notify = true, source = 'Aplikasi Web (Admin Dashboard)' } = options;
@@ -60,7 +68,12 @@ const faqService = {
 
   /**
    * Memperbarui FAQ di database dan mengirim notifikasi ke Telegram admin
-   * SETELAH perubahan berhasil disimpan.
+   * setelah perubahan berhasil disimpan.
+   * @async
+   * @param {string|number} id - ID FAQ yang akan diperbarui.
+   * @param {{kategori: string, pertanyaan: string, jawaban: string}} data - Data FAQ baru.
+   * @param {{notify?: boolean, source?: string}} [options={}] - Opsi pengiriman notifikasi.
+   * @returns {Promise<Object|null>} Entri FAQ hasil pembaruan atau null jika tidak ditemukan.
    */
   updateFaq: async (id, { kategori, pertanyaan, jawaban }, options = {}) => {
     const { notify = true, source = 'Aplikasi Web (Admin Dashboard)' } = options;
@@ -76,7 +89,11 @@ const faqService = {
 
   /**
    * Menghapus FAQ dari database dan mengirim notifikasi ke Telegram admin
-   * SETELAH penghapusan berhasil diproses.
+   * setelah penghapusan berhasil diproses.
+   * @async
+   * @param {string|number} id - ID FAQ yang akan dihapus.
+   * @param {{notify?: boolean, source?: string}} [options={}] - Opsi pengiriman notifikasi.
+   * @returns {Promise<Object|null>} Entri FAQ yang terhapus atau null jika tidak ditemukan.
    */
   deleteFaq: async (id, options = {}) => {
     const { notify = true, source = 'Aplikasi Web (Admin Dashboard)' } = options;
@@ -91,8 +108,9 @@ const faqService = {
   },
 
   /**
-   * Menghitung ringkasan statistik FAQ (total & jumlah per kategori)
-   * @param {Array<object>} faqs
+   * Menghitung ringkasan statistik FAQ (total dan jumlah per kategori).
+   * @param {Array<Object>} [faqs=[]] - Daftar entri FAQ.
+   * @returns {{total: number, categories: string[], byCategory: Object<string, number>}} Ringkasan statistik FAQ.
    */
   getFaqSummary: (faqs = []) => {
     const byCategory = {};
@@ -109,10 +127,11 @@ const faqService = {
   },
 
   /**
-   * Memformat daftar FAQ menjadi teks terstruktur untuk respons Telegram Bot.
-   * Memastikan panjang pesan aman di bawah batas maksimal Telegram (4096 karakter).
-   * @param {Array<object>} faqs
-   * @param {string} [header]
+   * Memformat daftar FAQ menjadi teks terstruktur untuk respons Telegram Bot
+   * dengan batas aman di bawah 4096 karakter.
+   * @param {Array<Object>} [faqs=[]] - Daftar entri FAQ.
+   * @param {string} [header='DAFTAR FAQ AKADEMIK (DATABASE)'] - Judul header pesan.
+   * @returns {string} Teks terformat siap kirim ke Telegram.
    */
   formatFaqListText: (faqs = [], header = 'DAFTAR FAQ AKADEMIK (DATABASE)') => {
     if (!Array.isArray(faqs) || faqs.length === 0) {
