@@ -105,13 +105,16 @@ Setelah kedua sesi refactoring dan penambahan fitur monitoring selesai, seluruh 
 
 ---
 
-## 5. Link Video End-to-End Testing
+## 5. Dokumentasi Pengujian End-to-End (Screenshot Terpisah)
 
-- **Tautan Video E2E Testing (Screen Recording):** `[Masukkan tautan YouTube / Google Drive video screen recording E2E di sini sebelum push]`
-- **Cakupan Skenario dalam Video:**
-  1. Menjalankan server (`npm start`) dan membuka `http://localhost:3000/`, `/health`, `/ready`, serta `/api/metrics`.
-  2. **Skenario Berhasil:** Bertanya pada Chatbot AI (`Halo` → AIML & pertanyaan akademik → Gemini AI), login Admin (`/login` → `/admin`), serta tambah/edit/hapus FAQ.
-  3. **Skenario Gagal / Validasi Ditolak:** Mengirim pesan kosong pada Live API Tester (`400`) atau pola *prompt injection* (`400`) serta menjalankan `npm run test:e2e`.
+Sesuai arahan dosen, bukti pengujian End-to-End (E2E) aplikasi didokumentasikan dalam bentuk rangkaian screenshot terstruktur pada file terpisah:
+
+- **File Dokumentasi E2E:** [tugas/week15-e2e-testing.md](week15-e2e-testing.md)
+- **Ringkasan 4 Skenario Live E2E yang Didokumentasikan:**
+  1. **Skenario Berhasil — Chatbot AI (`POST /api/chat`):** Pengiriman sapaan `"Halo"` pada antarmuka chat mengembalikan `200 OK` dengan balasan AIML (`images/week15-e2e-01-chat-success.png`).
+  2. **Skenario Gagal / Validasi Ditolak — Prompt Injection Guardrail (`POST /api/chat`):** Pengiriman pola *prompt injection* ditolak oleh guardrail dengan `400 Bad Request` dan alert merah di antarmuka (`images/week15-e2e-02-guardrail-fail.png`).
+  3. **Skenario Berhasil — Login & CRUD FAQ Admin (`/login` → `/admin` → PostgreSQL):** Login Admin BAAK, penyimpanan data FAQ baru `#22` (`E2E Test`) ke PostgreSQL, verifikasi tampilan pada tabel, lalu penghapusan kembali agar database tetap bersih (`images/week15-e2e-03-admin-crud-success.png`).
+  4. **Monitoring & Health Check:** Verifikasi live `GET /health` (`images/week15-e2e-04-health-check.png`), `GET /ready` (`images/week15-02-health-ready.png`), dan `GET /api/metrics` (`images/week15-03-api-metrics.png`), dilengkapi rekapitulasi `npm run test:e2e` (`10/10 LULUS`).
 
 ---
 
@@ -172,3 +175,49 @@ Seluruh request log menyertakan `request_id` (`X-Request-Id`), `method`, `path` 
 - **Kendala yang Ditemukan & Solusi:**
   1. Pada pengujian awal global `errorHandler`, body JSON rusak menghasilkan `request_id: null` karena `express.json()` terpasang lebih awal dari `requestIdMiddleware`. Solusi: memindahkan `requestIdMiddleware` dan `loggerMiddleware` ke atas `express.json()` di `app.js` agar setiap request (termasuk JSON rusak `400`) tetap terlacak dengan `X-Request-Id`.
   2. Pada pengujian beban 600 request (`concurrency: 20`), seluruh pengujian berjalan **tanpa error (`0` error `5xx`, `0` timeout)**.
+
+---
+
+## 8. Implementasi JSDoc
+
+Dokumentasi **JSDoc** (`@module`, `@typedef`, `@param`, `@returns`, `@async`) telah diterapkan pada modul-modul inti aplikasi, meliputi:
+- **Utilities:** `utils/faqValidator.js`, `utils/sanitizer.js`, `utils/responseFormatter.js`
+- **Services:** `services/faq.service.js`, `services/metrics.service.js`, `services/aiml.service.js`, `services/gemini.service.js`, `services/telegram.service.js`
+- **Controllers:** `controllers/monitoringController.js`, `controllers/apiController.js`, `controllers/chat.controller.js`, `controllers/viewController.js`
+- **Middlewares & Config:** `middlewares/errorHandler.js`, `middlewares/requestIdMiddleware.js`, `middlewares/loggerMiddleware.js`, `middlewares/validateFaqInput.js`, `config/appConfig.js`
+
+### Contoh Implementasi JSDoc pada Aplikasi
+
+**1. `utils/faqValidator.js`:**
+```js
+/**
+ * Memvalidasi parameter ID FAQ agar berupa bilangan bulat positif dalam rentang PostgreSQL INT.
+ * @param {string|number|null|undefined} rawId - Nilai ID mentah dari parameter URL atau command.
+ * @returns {FaqIdValidationResult} Hasil validasi ID FAQ.
+ */
+function validateFaqIdValue(rawId) {
+  // Implementasi validasi digit positif & batas MAX_PG_INT (2147483647)
+}
+```
+
+**2. `services/metrics.service.js`:**
+```js
+/**
+ * Menghitung nilai persentil ke-p dari array durasi dalam milidetik.
+ * @param {number[]} values - Array angka durasi request (ms).
+ * @param {number} percentile - Persentil target (mis. 50, 95, 99).
+ * @returns {number} Nilai persentil yang dibulatkan 2 angka desimal.
+ */
+function calculatePercentile(values, percentile) {
+  // Implementasi sorting & perhitungan persentil p50/p95/p99
+}
+```
+
+---
+
+## 9. Ringkasan Perubahan `README.md` dan Dokumentasi Aplikasi
+
+File `README.md` telah diperbarui agar 100% mencerminkan kondisi aktual aplikasi dari Week 7 hingga Week 15:
+1. **Header, Deskripsi Proyek & Tech Stack:** Diperbarui menjadi `Week 7 – Week 15` beserta daftar dependency aktual dari `package.json` (`express`, `ejs`, `sequelize`, `pg`, `@google/generative-ai`, `node-telegram-bot-api`, `vitest`, `supertest`).
+2. **Struktur Folder Proyek:** Diperbarui agar mencakup folder dan file terbaru (`bot/`, `docs/`, `migrations/`, `seeders/`, `tests/`, `tugas/`, `uml/`, `utils/faqValidator.js`, `services/metrics.service.js`, `middlewares/errorHandler.js`, `middlewares/requestIdMiddleware.js`, `controllers/monitoringController.js`, `routes/monitoringRoutes.js`, `scripts/e2e-test.js`, `scripts/load-test.js`).
+3. **Dokumentasi Endpoint Monitoring & Testing:** Menambahkan tabel endpoint `/health`, `/ready`, `/api/metrics`, panduan perintah `npm test`, `npm run test:e2e`, `npm run test:load`, serta checklist pemenuhan **Tahap Week 15**.
