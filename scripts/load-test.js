@@ -7,8 +7,10 @@
  *   node scripts/load-test.js --requests=200 --concurrency=20 --target=http://localhost:3000
  */
 
+const fs = require('fs');
 const http = require('http');
 const https = require('https');
+const { calculatePercentile } = require('../services/metrics.service');
 
 function parseCliArgs(argv) {
   const config = {
@@ -104,21 +106,82 @@ async function runEndpointLoadTest(target, endpoint, totalRequests, concurrency,
   const workerCount = Math.min(concurrency, totalRequests);
   await Promise.all(Array.from({ length: workerCount }, () => worker()));
   const elapsedSec = Math.max(0.001, (performance.now() - startedAt) / 1000);
+  const rps = Number((totalRequests / elapsedSec).toFixed(2));
 
   return {
     endpoint,
     totalRequests,
     concurrency: workerCount,
     elapsedSec: Number(elapsedSec.toFixed(3)),
-    durations,
+    p50: calculatePercentile(durations, 50),
+    p95: calculatePercentile(durations, 95),
+    p99: calculatePercentile(durations, 99),
+    rps,
     statusCounts,
     timeouts,
     networkErrors
   };
 }
 
+function formatStatusSummary(row) {
+  const parts = Object.entries(row.statusCounts)
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([code, count]) => `${code}: ${count}`);
+  if (row.timeouts > 0) parts.push(`timeout: ${row.timeouts}`);
+  if (row.networkErrors > 0) parts.push(`error: ${row.networkErrors}`);
+  return parts.join(', ') || '-';
+}
+
+async function main() {
+  const config = parseCliArgs(process.argv.slice(2));
+  console.log('\n=== HTTP LOAD TESTING — CHATBOT AKADEMIKA (WEEK 15) ===');
+  console.log(`Target      : ${config.target}`);
+  console.log(`Requests    : ${config.requests} per endpoint`);
+  console.log(`Concurrency : ${config.concurrency}`);
+  console.log(`Endpoints   : ${config.endpoints.join(', ')}\n`);
+
+  const summaryRows = [];
+  for (const ep of config.endpoints) {
+    const row = await runEndpointLoadTest(
+      config.target,
+      ep,
+      config.requests,
+      config.concurrency,
+      config.timeout
+    );
+    summaryRows.push(row);
+  }
+
+  console.table(
+    summaryRows.map((r) => ({
+      Endpoint: r.endpoint,
+      p50: `${r.p50} ms`,
+      p95: `${r.p95} ms`,
+      p99: `${r.p99} ms`,
+      RPS: r.rps,
+      'HTTP Status': formatStatusSummary(r)
+    }))
+  );
+
+  if (config.jsonOut) {
+    fs.writeFileSync(
+      config.jsonOut,
+      JSON.stringify({ config, timestamp: new Date().toISOString(), results: summaryRows }, null, 2)
+    );
+    console.log(`Laporan JSON disimpan ke: ${config.jsonOut}`);
+  }
+}
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('[LOAD TEST FATAL]:', err.message);
+    process.exit(1);
+  });
+}
+
 module.exports = {
   parseCliArgs,
   sendSingleRequest,
-  runEndpointLoadTest
+  runEndpointLoadTest,
+  formatStatusSummary
 };
