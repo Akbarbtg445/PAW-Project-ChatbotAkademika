@@ -19,3 +19,13 @@
 | 2 | **Duplikasi Formatter Uptime & Error Handler Global** | Fungsi format uptime (`Xj Ym Zs`) terduplikasi di `apiController.js` dan `status.handler.js`. Selain itu `app.js` belum memiliki Express global error middleware untuk menangani JSON rusak (`SyntaxError`) atau error tak terduga. | Pindahkan `formatUptime()` ke `utils/responseFormatter.js` dan tambahkan `middlewares/errorHandler.js` di `app.js`. |
 | 3 | **Observability & Monitoring Performa** | `loggerMiddleware.js` belum menyertakan `X-Request-Id`, belum mencatat structured JSON log, belum menghitung `p50/p95/p99`, dan belum ada endpoint `/health`, `/ready`, serta `/api/metrics`. | Tambahkan `requestIdMiddleware.js`, `services/metrics.service.js`, serta endpoint monitoring `/health`, `/ready`, dan `/api/metrics`. |
 | 4 | **E2E, Load Testing, JSDoc & README** | Belum tersedia skrip pengujian E2E HTTP dan load testing (`p50/p95/p99/RPS`), JSDoc belum merata, dan `README.md` masih berhenti di Week 9. | Buat `scripts/e2e-test.js`, `scripts/load-test.js`, lengkapi JSDoc, dan perbarui `README.md`. |
+
+## 3. Rencana Sesi Refactoring Berdasarkan Hasil Review
+
+### Sesi Refactoring 1 — Sentralisasi Validasi & Sanitasi FAQ (Prinsip DRY)
+- **Masalah:** Aturan validasi ID (`1..2147483647`) dan validasi/sanitasi payload (`kategori`, `pertanyaan`, `jawaban`) terduplikasi pada `middlewares/validateFaqInput.js`, `services/faq.service.js`, dan `bot/handlers/faq.handler.js`.
+- **Tindakan:** Membuat modul tunggal `utils/faqValidator.js` (`validateFaqIdValue` & `validateAndSanitizeFaqPayload`), lalu mendelegasikan middleware Express, shared service, dan handler Telegram ke modul tersebut tanpa mengubah pesan error kontrak API.
+
+### Sesi Refactoring 2 — Ekstraksi Shared Uptime Formatter & Global Error Handler
+- **Masalah:** Perhitungan format uptime (`Xj Ym Zs`) ditulis ulang di `controllers/apiController.js` dan `bot/handlers/status.handler.js`. Di samping itu, `app.js` belum memiliki Express global error-handling middleware untuk menangani body JSON rusak (`400`) maupun exception tak terduga (`500`) secara aman tanpa membocorkan token/stack trace.
+- **Tindakan:** Mengekstrak `formatUptime()` ke `utils/responseFormatter.js`, memakainya ulang di controller & bot handler, serta menambahkan `middlewares/errorHandler.js` pada akhir rantai middleware `app.js`.
