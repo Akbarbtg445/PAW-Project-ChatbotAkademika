@@ -12,9 +12,11 @@ const geminiService = require('../services/gemini.service');
 
 const chatController = {
   /**
-   * Menangani request chat dari pengguna
-   * Body: { message: string }
-   * Response: { success: true, data: { reply: string, source: 'aiml' | 'gemini' } }
+   * Menangani request chat dari pengguna melalui pipeline Hybrid AI (AIML Layer 1 -> Gemini Layer 2).
+   * @async
+   * @param {import('express').Request} req - Express request object berisi `{ message: string }`.
+   * @param {import('express').Response} res - Express response object.
+   * @returns {Promise<import('express').Response>} Respons JSON berisi `reply`, `source`, dan `usage` (jika tersedia).
    */
   handleChat: async (req, res) => {
     try {
