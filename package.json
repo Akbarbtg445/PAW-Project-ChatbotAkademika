@@ -14,7 +14,9 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "node scripts/e2e-test.js",
+    "test:load": "node scripts/load-test.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
