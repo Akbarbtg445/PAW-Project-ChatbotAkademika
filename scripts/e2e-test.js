@@ -79,6 +79,65 @@ async function main() {
     return `uptime=${r.json.serverUptime}`;
   });
 
+  // Skenario E2E CRUD FAQ Lengkap (POST -> GET -> PUT -> DELETE)
+  let createdId = null;
+  await runCase('CRUD FAQ Berhasil: POST -> GET -> PUT -> DELETE /api/faq', async () => {
+    const createRes = await httpReq('/api/faq', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kategori: '  <b>E2E Test</b>  ',
+        pertanyaan: '  Apakah alur E2E CRUD FAQ berjalan normal?  ',
+        jawaban: 'Ya, data tersanitasi dan tersimpan di PostgreSQL.'
+      })
+    });
+    assert(createRes.status === 201, `POST expected 201, got ${createRes.status}`);
+    createdId = createRes.json.data.id;
+    assert(createRes.json.data.kategori === 'E2E Test', 'Sanitasi kategori tidak bekerja');
+
+    const getRes = await httpReq(`/api/faq/${createdId}`);
+    assert(getRes.status === 200 && getRes.json.data.id === createdId, 'GET by ID gagal');
+
+    const putRes = await httpReq(`/api/faq/${createdId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kategori: 'E2E Updated',
+        pertanyaan: 'Apakah alur E2E CRUD FAQ berjalan normal?',
+        jawaban: 'Jawaban berhasil diperbarui saat E2E testing.'
+      })
+    });
+    assert(putRes.status === 200 && putRes.json.data.kategori === 'E2E Updated', 'PUT gagal');
+
+    const delRes = await httpReq(`/api/faq/${createdId}`, { method: 'DELETE' });
+    assert(delRes.status === 200, 'DELETE gagal');
+
+    const afterDel = await httpReq(`/api/faq/${createdId}`);
+    assert(afterDel.status === 404, 'Expected 404 setelah DELETE');
+    return `Lifecycle ID #${createdId} bersih`;
+  });
+
+  // Skenario Negatif / Gagal Validasi
+  await runCase('Validasi Gagal (400): POST /api/faq tipe data salah & ID overflow', async () => {
+    const wrongType = await httpReq('/api/faq', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kategori: 12345, pertanyaan: 99999, jawaban: true })
+    });
+    assert(wrongType.status === 400, `Wrong type expected 400, got ${wrongType.status}`);
+
+    const overflowId = await httpReq('/api/faq/99999999999999999999');
+    assert(overflowId.status === 400, `Overflow ID expected 400, got ${overflowId.status}`);
+
+    const badJson = await httpReq('/api/faq', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"kategori": "broken'
+    });
+    assert(badJson.status === 400, `Bad JSON expected 400, got ${badJson.status}`);
+    return 'wrongType=400, overflowId=400, badJson=400';
+  });
+
   const failed = results.filter((x) => !x.passed);
   console.log(`\n=== RINGKASAN E2E: ${results.length - failed.length}/${results.length} LULUS ===\n`);
   if (failed.length > 0) {
