@@ -10,18 +10,10 @@ const geminiConfig = require('../../config/gemini');
 const aimlService = require('../../services/aiml.service');
 const faqService = require('../../services/faq.service');
 const telegramService = require('../../services/telegram.service');
-const { getFormattedTimestamp } = require('../../utils/responseFormatter');
+const { getFormattedTimestamp, formatUptime } = require('../../utils/responseFormatter');
 
 const UNAUTHORIZED_TEXT =
   'Akses ditolak. Perintah /status hanya dapat digunakan oleh admin Chatbot Akademika yang terdaftar.';
-
-function formatUptime(uptimeSeconds) {
-  const total = Math.floor(uptimeSeconds);
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  return `${hours}j ${minutes}m ${seconds}s`;
-}
 
 function registerStatusHandler(bot) {
   const handleStatus = async (ctx) => {
