@@ -74,3 +74,68 @@ const validateFaqBody = (req, res, next) => {
 - **Hasil Perubahan:**
   1. Mengekstrak `formatUptime(uptimeSeconds)` ke `utils/responseFormatter.js` dan memakainya ulang di `apiController.js`, `status.handler.js`, `monitoringController.js`, dan `metrics.service.js`.
   2. Menambahkan `middlewares/errorHandler.js` di akhir `app.js` yang menangani `SyntaxError` / `entity.parse.failed` dengan `400 Bad Request` JSON serta error tak terduga dengan `500` aman yang menyensor API key & token (`maskSensitiveText()`).
+
+---
+
+## 4. Hasil Pengujian Ulang Setelah Refactoring
+
+Setelah kedua sesi refactoring dan penambahan fitur monitoring selesai, seluruh pengujian otomatis dan pengujian End-to-End (E2E) live terhadap server nyata (`http://localhost:3000` + PostgreSQL) dijalankan ulang:
+
+1. **Automated Unit & Integration Tests (`npm test` — Vitest + Supertest):**
+   - **Hasil:** **`24 passed (24)` test files — `155 passed (155)` test cases (`0 failed`)**.
+   - Meliputi seluruh 133 test lama (Week 7–14) + 22 test baru (`faqValidator.test.js`, `errorHandler.test.js`, `requestIdMiddleware.test.js`, `metrics.service.test.js`, `monitoring.test.js`, dan ekstensi `loggerMiddleware.test.js` & `responseFormatter.test.js`).
+   - **Temuan saat pengujian ulang:** Integration test malformed JSON awalnya mengembalikan `request_id: null` karena `requestIdMiddleware` terpasang setelah `express.json()`. Diperbaiki dengan memindahkan `requestIdMiddleware` dan `loggerMiddleware` sebelum body parser di `app.js`, sehingga seluruh 155/155 test lulus.
+
+2. **Live HTTP End-to-End Testing (`npm run test:e2e` — `scripts/e2e-test.js`):**
+
+| No | Skenario E2E Live (`http://localhost:3000`) | Hasil | Durasi | Status |
+| :---: | :--- | :--- | :---: | :---: |
+| 1 | `GET /health` mengembalikan `200 OK` & `X-Request-Id` | `X-Request-Id=req-b1afacf9-d27` | 54 ms | **Lulus** |
+| 2 | `GET /ready` memverifikasi koneksi PostgreSQL | `200 ready (db=connected)` | 94 ms | **Lulus** |
+| 3 | `GET /` merender halaman Beranda HTML | `200 OK (43.741 bytes)` | 28 ms | **Lulus** |
+| 4 | `GET /login` dan `GET /admin` | `login=200, admin=200` | 7 ms | **Lulus** |
+| 5 | `GET /api/status` | `200 online` | 2 ms | **Lulus** |
+| 6 | **Berhasil:** Full CRUD FAQ (`POST` → `GET` → `PUT` → `DELETE` → `404`) | Lifecycle ID `#21` bersih & sanitasi `<b>` berhasil | 34 ms | **Lulus** |
+| 7 | **Gagal/Validasi:** `POST /api/faq` tipe data salah, ID overflow, & JSON rusak | `wrongType=400, overflowId=400, badJson=400` | 3 ms | **Lulus** |
+| 8 | **Berhasil:** `POST /api/chat` sapaan `"Halo"` (AIML Layer 1) | `200 OK (source=aiml)` | 2 ms | **Lulus** |
+| 9 | **Gagal/Guardrail:** `POST /api/chat` upaya prompt injection | `400 Bad Request (blocked)` | 1 ms | **Lulus** |
+| 10 | `GET /api/metrics` memverifikasi agregasi metrik & structured logs | `totalRequests=16, p50=2ms` | 1 ms | **Lulus** |
+
+**Status Pengujian Ulang:** Seluruh **10/10 skenario E2E** dan **155/155 automated tests** berjalan lancar tanpa error.
+
+---
+
+## 5. Link Video End-to-End Testing
+
+- **Tautan Video E2E Testing (Screen Recording):** `[Masukkan tautan YouTube / Google Drive video screen recording E2E di sini sebelum push]`
+- **Cakupan Skenario dalam Video:**
+  1. Menjalankan server (`npm start`) dan membuka `http://localhost:3000/`, `/health`, `/ready`, serta `/api/metrics`.
+  2. **Skenario Berhasil:** Bertanya pada Chatbot AI (`Halo` → AIML & pertanyaan akademik → Gemini AI), login Admin (`/login` → `/admin`), serta tambah/edit/hapus FAQ.
+  3. **Skenario Gagal / Validasi Ditolak:** Mengirim pesan kosong pada Live API Tester (`400`) atau pola *prompt injection* (`400`) serta menjalankan `npm run test:e2e`.
+
+---
+
+## 6. Konfigurasi dan Hasil Load Testing
+
+Pengujian beban dilakukan terhadap server aplikasi nyata (`node app.js` + PostgreSQL lokal) menggunakan script `scripts/load-test.js` (`npm run test:load`):
+
+- **Target URL:** `http://localhost:3000`
+- **Jumlah Request:** `200` request per endpoint (total `600` request beban)
+- **Concurrency:** `20` worker paralel
+- **Endpoint Diuji:** `GET /health`, `GET /`, dan `GET /api/status`
+
+### Tabel Hasil Load Testing Sebenarnya
+
+| Endpoint | p50 | p95 | p99 | RPS | HTTP Status |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `/health` | `4.96 ms` | `15.53 ms` | `15.98 ms` | `2715.22` | `200: 200` |
+| `/` | `29.42 ms` | `43.34 ms` | `45.73 ms` | `612.10` | `200: 200` |
+| `/api/status` | `3.62 ms` | `4.52 ms` | `4.58 ms` | `5222.16` | `200: 200` |
+
+### Bukti Endpoint Monitoring (`/ready` & `/api/metrics`)
+
+| Readiness Check (`GET /ready`) | Performance Metrics & Structured Logs (`GET /api/metrics`) |
+|---|---|
+| ![Endpoint /ready](images/week15-02-health-ready.png) | ![Endpoint /api/metrics](images/week15-03-api-metrics.png) |
+
+**Analisis Performa:** Endpoint ringan (`/health` dan `/api/status`) mencapai throughput sangat tinggi (`2.715 – 5.222 RPS`) dengan `p99` di bawah `16 ms`. Halaman utama (`GET /`) yang melakukan query PostgreSQL + rendering template EJS mampu menangani `612.10 RPS` dengan `p50 = 29.42 ms` dan `p99 = 45.73 ms` tanpa satu pun kegagalan (`200: 200` pada ketiga endpoint).
