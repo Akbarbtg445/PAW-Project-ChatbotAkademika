@@ -412,13 +412,35 @@ Setiap request HTTP (`GET`, `POST`, `PUT`, `DELETE`) yang masuk ke backend terca
    - **Portal Login Staff Admin BAAK:** [http://localhost:3000/login](http://localhost:3000/login) *(Demo: `admin` / `admin123`)*
    - **Dasbor Manajemen FAQ Admin:** [http://localhost:3000/admin](http://localhost:3000/admin)
    - **Uji Cepat Rule AIML (CLI):** `node scripts/test-aiml.js`
-   - **API Status:** [http://localhost:3000/api/status](http://localhost:3000/api/status)
+   - **API Status & Monitoring:** [http://localhost:3000/health](http://localhost:3000/health) · [http://localhost:3000/ready](http://localhost:3000/ready) · [http://localhost:3000/api/metrics](http://localhost:3000/api/metrics) · [http://localhost:3000/api/status](http://localhost:3000/api/status)
    - **API FAQ (CRUD):** [http://localhost:3000/api/faq](http://localhost:3000/api/faq)
    - **API Chat Hybrid AI:** [http://localhost:3000/api/chat](http://localhost:3000/api/chat)
+
+7. **Perintah Pengujian (Unit, Integration, E2E, & Load Testing):**
+   ```bash
+   # Jalankan seluruh 24 suite Unit & Integration Tests (Vitest + Supertest)
+   npm test
+   npm run test:unit
+   npm run test:integration
+   npm run test:coverage
+
+   # Jalankan End-to-End Testing live HTTP (pastikan `npm start` aktif)
+   npm run test:e2e
+
+   # Jalankan Load Testing HTTP (default: 200 req, concurrency 20 pada /health, /, /api/status)
+   npm run test:load
+   ```
 
 ---
 
 ## ✅ Checklist Pemenuhan Tugas Berkelanjutan
+
+### Tahap Week 15 (Code Review, Refactoring, E2E, Performance Monitoring, Load Testing & Dokumentasi)
+* [x] Code review terstruktur bersama asisten (`docs/week15-code-review.md`).
+* [x] Dua sesi refactoring nyata: sentralisasi validator FAQ DRY (`utils/faqValidator.js`) serta ekstraksi `formatUptime()` + global `middlewares/errorHandler.js`.
+* [x] Monitoring performa & structured request logging: `X-Request-Id` (`middlewares/requestIdMiddleware.js`), `services/metrics.service.js` (`p50/p95/p99`, `errors4xx/5xx`, memori, `recentLogs`), serta endpoint `GET /health`, `GET /ready`, dan `GET /api/metrics`.
+* [x] Pengujian menyeluruh: **24 suite / 155 automated tests** (`npm test`), **End-to-End Testing** live (`npm run test:e2e`), dan **Load Testing** HTTP (`npm run test:load`).
+* [x] Dokumentasi kode **JSDoc** pada seluruh modul inti, pembaruan `README.md`, serta laporan lengkap pada `tugas/week15-tugas.md`.
 
 ### Tahap Week 14 (Integrasi Telegram Bot, Long Polling & Prinsip DRY)
 * [x] Integrasi **Telegram Bot API** menggunakan `node-telegram-bot-api` dengan mode **Long Polling** singleton (`config/telegram.js` & `bot/bot.js`).
