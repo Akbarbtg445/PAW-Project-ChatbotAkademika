@@ -28,13 +28,14 @@ app.use(securityHeaders);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+// Pasang X-Request-Id dan Custom Middleware Logger + Metrics Recorder sebelum body parser
+// agar request dengan JSON rusak (400) tetap memiliki X-Request-Id dan tercatat di metrics
+app.use(requestIdMiddleware);
+app.use(loggerMiddleware);
+
 // Middleware bawaan Express untuk parsing body request
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// Pasang X-Request-Id dan Custom Middleware Logger + Metrics Recorder
-app.use(requestIdMiddleware);
-app.use(loggerMiddleware);
 
 // Static files (jika diperlukan)
 app.use(express.static(path.join(__dirname, 'public')));
