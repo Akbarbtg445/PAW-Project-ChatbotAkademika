@@ -9,6 +9,7 @@ const path = require('path');
 const appConfig = require('./config/appConfig');
 const securityHeaders = require('./middlewares/securityHeaders');
 const loggerMiddleware = require('./middlewares/loggerMiddleware');
+const errorHandler = require('./middlewares/errorHandler');
 const viewRoutes = require('./routes/viewRoutes');
 const apiRoutes = require('./routes/apiRoutes');
 const chatRoutes = require('./routes/chat.routes');
@@ -59,6 +60,9 @@ app.use((req, res) => {
     });
   }
 });
+
+// Global Error Handler Middleware (menangani JSON rusak 400 & error tak terduga 500)
+app.use(errorHandler);
 
 // Jalankan Server jika dieksekusi langsung
 const PORT = process.env.PORT || appConfig.PORT || 3000;
