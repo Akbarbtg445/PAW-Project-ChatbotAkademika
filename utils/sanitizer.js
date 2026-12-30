@@ -1,14 +1,15 @@
 /**
  * Input Sanitization & Safe Output Utilities
  * Digunakan untuk membersihkan input pengguna (trimming, normalisasi spasi, strip tag HTML)
- * dan mengamankan serialisasi JSON di dalam tag <script>.
+ * dan mengamankan serialisasi JSON di dalam tag `<script>`.
+ * @module utils/sanitizer
  */
 
 /**
  * Membersihkan teks input dari spasi berlebih dan tag/markup HTML berbahaya
  * tanpa mengubah makna teks valid pengguna.
- * @param {string} input
- * @returns {string}
+ * @param {string} input - Teks mentah dari input pengguna.
+ * @returns {string} Teks bersih hasil sanitasi (string kosong jika input bukan string).
  */
 function sanitizeText(input) {
   if (typeof input !== 'string') {
@@ -28,10 +29,10 @@ function sanitizeText(input) {
 }
 
 /**
- * Mengamankan serialisasi JSON untuk disisipkan di dalam blok <script> EJS
- * agar tidak rentan terhadap script-breakout XSS (misal </script><script>...).
- * @param {*} data
- * @returns {string}
+ * Mengamankan serialisasi JSON untuk disisipkan di dalam blok `<script>` EJS
+ * agar tidak rentan terhadap script-breakout XSS (misalnya `</script><script>...`).
+ * @param {*} data - Nilai JavaScript/JSON yang akan diserialisasi.
+ * @returns {string} String JSON aman dengan karakter `<`, `>`, `&`, U+2028, dan U+2029 ter-escape.
  */
 function escapeForScriptJson(data) {
   return JSON.stringify(data)
