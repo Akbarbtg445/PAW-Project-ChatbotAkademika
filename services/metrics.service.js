@@ -8,13 +8,15 @@
 const { formatUptime } = require('../utils/responseFormatter');
 
 const MAX_DURATION_SAMPLES = 5000;
+const MAX_RECENT_LOGS = 50;
 
 let state = {
   totalRequests: 0,
   errors4xx: 0,
   errors5xx: 0,
   statusCounts: {},
-  durations: []
+  durations: [],
+  recentLogs: []
 };
 
 /**
@@ -62,6 +64,30 @@ function recordRequest(entry = {}) {
   if (state.durations.length > MAX_DURATION_SAMPLES) {
     state.durations.shift();
   }
+
+  const logRecord = {
+    timestamp: entry.timestamp || new Date().toISOString(),
+    request_id: entry.request_id || null,
+    method: entry.method || 'UNKNOWN',
+    path: entry.path || '/',
+    status,
+    response_time_ms: Number(duration.toFixed(2))
+  };
+
+  state.recentLogs.push(logRecord);
+  if (state.recentLogs.length > MAX_RECENT_LOGS) {
+    state.recentLogs.shift();
+  }
+}
+
+/**
+ * Mengambil daftar structured JSON request logs terbaru.
+ * @param {number} [limit=20] - Jumlah maksimal log yang dikembalikan.
+ * @returns {Array<Object>} Daftar log terstruktur terbaru.
+ */
+function getRecentLogs(limit = 20) {
+  const safeLimit = Math.max(1, Math.min(MAX_RECENT_LOGS, Number(limit) || 20));
+  return state.recentLogs.slice(-safeLimit);
 }
 
 /**
@@ -85,7 +111,8 @@ function getMetricsSnapshot() {
       heapTotalMB: Number((mem.heapTotal / 1024 / 1024).toFixed(2)),
       rssMB: Number((mem.rss / 1024 / 1024).toFixed(2))
     },
-    uptime: formatUptime(process.uptime())
+    uptime: formatUptime(process.uptime()),
+    recentLogs: getRecentLogs(10)
   };
 }
 
@@ -99,13 +126,15 @@ function resetMetrics() {
     errors4xx: 0,
     errors5xx: 0,
     statusCounts: {},
-    durations: []
+    durations: [],
+    recentLogs: []
   };
 }
 
 module.exports = {
   calculatePercentile,
   recordRequest,
+  getRecentLogs,
   getMetricsSnapshot,
   resetMetrics
 };
