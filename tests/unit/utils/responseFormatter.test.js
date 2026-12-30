@@ -1,7 +1,8 @@
 const {
   getFormattedTimestamp,
   formatSuccess,
-  formatError
+  formatError,
+  formatUptime
 } = require('../../../utils/responseFormatter');
 
 describe('Unit Test - responseFormatter utility', () => {
@@ -48,5 +49,12 @@ describe('Unit Test - responseFormatter utility', () => {
 
     expect(result.status).toBe('error');
     expect(result.details).toBeNull();
+  });
+
+  it('formatUptime memformat durasi detik ke format Xj Ym Zs dengan aman', () => {
+    expect(formatUptime(0)).toBe('0j 0m 0s');
+    expect(formatUptime(3665)).toBe('1j 1m 5s');
+    expect(formatUptime(-10)).toBe('0j 0m 0s');
+    expect(formatUptime(NaN)).toBe('0j 0m 0s');
   });
 });
