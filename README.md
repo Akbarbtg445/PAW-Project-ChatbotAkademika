@@ -43,47 +43,54 @@
 
 ```text
 PAW-Project-ChatbotAkademika/
-├── app.js                          # Entry point Express.js & registrasi router
+├── app.js                                # Entry point Express.js, security/monitoring middleware & graceful shutdown
+├── bot/
+│   ├── bot.js                            # Runner Telegram Bot Long Polling singleton & graceful stop
+│   └── handlers/                         # Command handlers: start.handler.js, faq.handler.js, status.handler.js
 ├── config/
-│   ├── appConfig.js                # Konfigurasi aplikasi, port, environment, dan metadata
-│   ├── database.js                 # Konfigurasi koneksi pool database PostgreSQL
-│   └── gemini.js                   # Setup client Gemini (baca API key dari .env)
+│   ├── appConfig.js                      # Konfigurasi aplikasi, port, environment, dan metadata
+│   ├── config.js                         # Konfigurasi Sequelize CLI (dev/test/prod)
+│   ├── database.js                       # Koneksi PostgreSQL via Sequelize ORM
+│   ├── gemini.js                         # Setup client Google Gemini SDK (API key dari .env)
+│   └── telegram.js                       # Inisialisasi singleton Telegram Bot & admin chat ID whitelist
 ├── controllers/
-│   ├── apiController.js            # Controller REST API (/api/status & CRUD /api/faq)
-│   ├── chat.controller.js          # Controller endpoint chat hybrid AIML + Gemini (/api/chat)
-│   └── viewController.js           # Controller perenderan tampilan frontend EJS (Home, Login, Admin)
-├── data/
-│   └── aiml/
-│       └── akademik.aiml           # Basis pengetahuan AIML (19 kategori pattern-template XML)
+│   ├── apiController.js                  # REST API (/api/status & CRUD /api/faq via faqService DRY)
+│   ├── chat.controller.js                # Hybrid AI Assistant (/api/chat: AIML -> Gemini + usageMetadata)
+│   ├── monitoringController.js           # Monitoring endpoints (/health, /ready, /api/metrics)
+│   └── viewController.js                 # Frontend EJS (Beranda /, Login /login, Dasbor Admin /admin)
+├── data/aiml/akademik.aiml               # Basis pengetahuan AIML (19 kategori pattern-template XML)
+├── docs/                                 # Diagram arsitektur, usecase, dan catatan code review Week 15
 ├── middlewares/
-│   ├── loggerMiddleware.js         # Middleware logger pencatat HTTP request (GET, POST, PUT, DELETE)
-│   └── validateChatInput.js        # Validasi input chat (pesan kosong, panjang, anti-injection)
-├── models/
-│   ├── faqModel.js                 # Model query SQL PostgreSQL untuk operasi CRUD faq_akademik
-│   └── productModel.js             # Model data array modul & layanan akademik
-├── routes/
-│   ├── apiRoutes.js                # Routing endpoint REST API (/api/status & /api/faq)
-│   ├── chat.routes.js              # Routing endpoint AI Assistant (/api/chat)
-│   └── viewRoutes.js               # Halaman EJS: Beranda (/), Login (/login), Dasbor Admin (/admin)
+│   ├── errorHandler.js                   # Global Express error handler (400 malformed JSON, 500 aman)
+│   ├── loggerMiddleware.js               # HTTP Request Logger + perekam metrik performa
+│   ├── requestIdMiddleware.js            # Generator & propagasi header X-Request-Id
+│   ├── securityHeaders.js                # HTTP Security Headers (CSP, X-Frame-Options, X-Content-Type-Options)
+│   ├── validateChatInput.js              # Validasi input chat & deteksi prompt injection
+│   └── validateFaqInput.js               # Validasi ID & body FAQ (delegasi ke utils/faqValidator.js)
+├── migrations/ & seeders/                # Migrasi & seeder Sequelize untuk tabel faq_akademik
+├── models/                               # Model Sequelize Faq.js, faqModel.js (Op.iLike), productModel.js
+├── routes/                               # monitoringRoutes.js, viewRoutes.js, apiRoutes.js, chat.routes.js, telegram.routes.js
 ├── scripts/
-│   ├── init-db.js                  # Skrip pembuat tabel dan seed data awal PostgreSQL
-│   ├── test-aiml.js                # Skrip pengujian otomatis pencocokan pola aturan AIML
-│   └── test-endpoints.js           # Skrip pengujian otomatis seluruh endpoint
+│   ├── init-db.js                        # Inisialisasi tabel & seed data PostgreSQL
+│   ├── e2e-test.js                       # Skrip End-to-End Testing live HTTP (npm run test:e2e)
+│   ├── load-test.js                      # Skrip Load Testing HTTP p50/p95/p99/RPS (npm run test:load)
+│   ├── test-aiml.js                      # Pengujian pola aturan AIML
+│   └── test-endpoints.js                 # Pengujian endpoint cepat
 ├── services/
-│   ├── aiml.service.js             # ENGINE AIML: Parser XML & pattern matcher regex
-│   └── gemini.service.js           # ENGINE GEMINI: System prompt + grounding DB + call Gemini
+│   ├── aiml.service.js                   # Layer 1: Parser XML & pattern matcher AIML
+│   ├── faq.service.js                    # Shared Service Layer (DRY) untuk Web, API, & Telegram Bot
+│   ├── gemini.service.js                 # Layer 2: Gemini AI + DB grounding + error handling + token usage
+│   ├── metrics.service.js                # Agregator metrik performa (p50/p95/p99, status, memori, JSON logs)
+│   └── telegram.service.js               # Pengiriman notifikasi aman, otorisasi admin, & masking token
+├── tests/                                # 24 suite Unit & Integration Tests (Vitest + Supertest)
+├── tugas/                                # Laporan & screenshot Week 11–15 (week11 s.d. week15-tugas.md)
+├── uml/                                  # 8 Diagram UML 2.5 lengkap (behavior/ & structural/) dalam Mermaid
 ├── utils/
-│   └── responseFormatter.js        # Utility pembantu format timestamp dan response
-├── views/
-│   ├── admin.ejs                   # Dasbor Admin BAAK (Statistik, live search/filter, CRUD modal)
-│   ├── index.ejs                   # Antarmuka frontend mahasiswa (Chatbot Hybrid + CRUD FAQ + API tester)
-│   └── login.ejs                   # Halaman autentikasi portal login staff admin BAAK
-├── db.sql                          # Skrip DDL & DML untuk import langsung di pgAdmin
-├── .env                            # Variabel lingkungan & kredensial DB/API (ignored git)
-├── .env.example                    # Template variabel lingkungan steril untuk kolaborator
-├── .gitignore                      # Berkas pengecualian git (node_modules, .env, dll.)
-├── package.json                    # Informasi proyek, dependensi, dan skrip npm
-└── README.md                       # Dokumentasi proyek
+│   ├── faqValidator.js                   # Validator & sanitizer terpusat (DRY) untuk ID & payload FAQ
+│   ├── responseFormatter.js              # Helper timestamp, respons standar, & formatUptime()
+│   └── sanitizer.js                      # Sanitasi teks HTML/XSS & escapeForScriptJson()
+├── views/                                # Template EJS: index.ejs, login.ejs, admin.ejs
+└── package.json                          # Dependensi & skrip npm
 ```
 
 ---
@@ -110,12 +117,15 @@ CREATE TABLE faq_akademik (
 
 ### Ringkasan Endpoint
 
-#### 1. Halaman Web, Portal Admin & Status
+#### 1. Halaman Web, Portal Admin & Monitoring
 | Method | Endpoint | Auth | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/` | Publik | Halaman utama antarmuka Chatbot Akademika (Hybrid AI) & Demo CRUD |
+| `GET` | `/` | Publik | Halaman utama antarmuka Chatbot Akademika (Hybrid AI) & Live API Tester |
 | `GET` | `/login` | Publik | Portal login khusus staff administrasi BAAK (Demo: `admin` / `admin123`) |
-| `GET` | `/admin` | Session | Dasbor manajemen data FAQ & monitoring status AI Grounding |
+| `GET` | `/admin` | Session | Dasbor manajemen data FAQ, pencarian database `?search=`, & statistik |
+| `GET` | `/health` | Publik | Liveness check proses server Express beserta `X-Request-Id` dan uptime |
+| `GET` | `/ready` | Publik | Readiness check koneksi database PostgreSQL (`200 ready` / `503 not_ready`) |
+| `GET` | `/api/metrics` | Publik | Metrik performa real-time (`totalRequests`, `p50/p95/p99`, `errors4xx/5xx`, memori, structured JSON logs) |
 | `GET` | `/api/status` | Publik | Mengembalikan status kesehatan server dan info aplikasi |
 
 #### 2. FAQ Akademik (Knowledge Base CRUD)
