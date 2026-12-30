@@ -38,8 +38,18 @@ const formatError = (message, details = null) => {
   };
 };
 
+const formatUptime = (uptimeSeconds) => {
+  const numeric = Number(uptimeSeconds);
+  const safeTotal = Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 0;
+  const hours = Math.floor(safeTotal / 3600);
+  const minutes = Math.floor((safeTotal % 3600) / 60);
+  const seconds = safeTotal % 60;
+  return `${hours}j ${minutes}m ${seconds}s`;
+};
+
 module.exports = {
   getFormattedTimestamp,
   formatSuccess,
-  formatError
+  formatError,
+  formatUptime
 };
