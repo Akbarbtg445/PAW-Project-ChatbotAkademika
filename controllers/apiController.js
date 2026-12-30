@@ -11,7 +11,7 @@
 
 const faqService = require('../services/faq.service');
 const appConfig = require('../config/appConfig');
-const { getFormattedTimestamp } = require('../utils/responseFormatter');
+const { getFormattedTimestamp, formatUptime } = require('../utils/responseFormatter');
 
 const apiController = {
   /**
@@ -19,11 +19,7 @@ const apiController = {
    * Mengembalikan status aplikasi dan server dalam format JSON
    */
   getStatus: (req, res) => {
-    const uptimeInSeconds = Math.floor(process.uptime());
-    const hours = Math.floor(uptimeInSeconds / 3600);
-    const minutes = Math.floor((uptimeInSeconds % 3600) / 60);
-    const seconds = uptimeInSeconds % 60;
-    const uptimeFormatted = `${hours}j ${minutes}m ${seconds}s`;
+    const uptimeFormatted = formatUptime(process.uptime());
 
     const statusResponse = {
       status: "online",
