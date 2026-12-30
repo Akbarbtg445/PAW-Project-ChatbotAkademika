@@ -139,3 +139,36 @@ Pengujian beban dilakukan terhadap server aplikasi nyata (`node app.js` + Postgr
 | ![Endpoint /ready](images/week15-02-health-ready.png) | ![Endpoint /api/metrics](images/week15-03-api-metrics.png) |
 
 **Analisis Performa:** Endpoint ringan (`/health` dan `/api/status`) mencapai throughput sangat tinggi (`2.715 – 5.222 RPS`) dengan `p99` di bawah `16 ms`. Halaman utama (`GET /`) yang melakukan query PostgreSQL + rendering template EJS mampu menangani `612.10 RPS` dengan `p50 = 29.42 ms` dan `p99 = 45.73 ms` tanpa satu pun kegagalan (`200: 200` pada ketiga endpoint).
+
+---
+
+## 7. Analisis Log, Error, dan Kendala
+
+### Contoh Structured JSON Request Log (`GET /api/metrics` → `recentLogs`)
+```json
+{
+  "timestamp": "2026-12-30T10:27:24.180Z",
+  "request_id": "req-753e023f-6f4",
+  "method": "GET",
+  "path": "/api/status",
+  "status": 200,
+  "response_time_ms": 1
+}
+```
+Seluruh request log menyertakan `request_id` (`X-Request-Id`), `method`, `path` (dengan parameter query sensitif seperti `token`, `key`, `password`, `secret` disensor menjadi `[REDACTED]`), `status`, dan `response_time_ms`.
+
+### Rekapitulasi Status Request & Error (Gabungan E2E + Load Testing = 617 Request)
+
+| Status | Jumlah | Keterangan |
+| :--- | :---: | :--- |
+| `200 OK` | `611` | Seluruh 600 request load testing + 11 request E2E berhasil tanpa kegagalan. |
+| `201 Created` | `1` | Pembuatan data FAQ sementara pada skenario E2E CRUD (`POST /api/faq`). |
+| `4xx` (`400`: 4, `404`: 1) | `5` | Seluruhnya berasal dari skenario negatif E2E yang memang diharapkan ditolak (`wrongType`, `overflowId`, `badJson`, `promptInjection`, dan verifikasi `404` pasca-DELETE). *(Pada akses browser berikutnya juga tercatat `404` wajar untuk `/favicon.ico`.)* |
+| `5xx` (Server Error) | `0` | Tidak ditemukan server error selama seluruh pengujian E2E maupun beban 600 request. |
+| `Timeout` / Gagal Koneksi | `0` | Seluruh request selesai jauh di bawah batas timeout (`5000 ms`). |
+
+### Metrik Memori & Kendala Selama Pengujian
+- **Penggunaan Memori Proses (`GET /api/metrics` pasca load test):** `heapUsedMB = 28.27 MB`, `heapTotalMB = 39.64 MB`, `rssMB = 96.23 MB` (stabil, tidak ada indikasi *memory leak*).
+- **Kendala yang Ditemukan & Solusi:**
+  1. Pada pengujian awal global `errorHandler`, body JSON rusak menghasilkan `request_id: null` karena `express.json()` terpasang lebih awal dari `requestIdMiddleware`. Solusi: memindahkan `requestIdMiddleware` dan `loggerMiddleware` ke atas `express.json()` di `app.js` agar setiap request (termasuk JSON rusak `400`) tetap terlacak dengan `X-Request-Id`.
+  2. Pada pengujian beban 600 request (`concurrency: 20`), seluruh pengujian berjalan **tanpa error (`0` error `5xx`, `0` timeout)**.
