@@ -9,7 +9,6 @@
 const faqService = require('../../services/faq.service');
 const telegramService = require('../../services/telegram.service');
 
-const MAX_PG_INT = 2147483647;
 const UNAUTHORIZED_TEXT =
   'Akses ditolak. Perintah administratif ini hanya dapat digunakan oleh admin Chatbot Akademika yang terdaftar.';
 
@@ -156,7 +155,7 @@ function registerFaqHandler(bot) {
 
     const match = ctx && ctx.match;
     const idStr = match && match[1] ? match[1].trim() : '';
-    if (!/^\d+$/.test(idStr)) {
+    if (!idStr) {
       await telegramService.sendMessage(
         chatId,
         'Format perintah:\n/hapus <id_faq>\n\nContoh:\n/hapus 12'
@@ -164,14 +163,14 @@ function registerFaqHandler(bot) {
       return;
     }
 
-    const numericId = Number(idStr);
-    if (!Number.isSafeInteger(numericId) || numericId < 1 || numericId > MAX_PG_INT) {
-      await telegramService.sendMessage(chatId, 'ID FAQ di luar rentang yang diizinkan.');
+    const idValidation = faqService.validateFaqIdValue(idStr);
+    if (!idValidation.valid) {
+      await telegramService.sendMessage(chatId, idValidation.message);
       return;
     }
 
     try {
-      const deleted = await faqService.deleteFaq(idStr, {
+      const deleted = await faqService.deleteFaq(idValidation.value, {
         notify: false,
         source: 'Telegram Bot Admin'
       });
