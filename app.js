@@ -8,8 +8,10 @@ const express = require('express');
 const path = require('path');
 const appConfig = require('./config/appConfig');
 const securityHeaders = require('./middlewares/securityHeaders');
+const requestIdMiddleware = require('./middlewares/requestIdMiddleware');
 const loggerMiddleware = require('./middlewares/loggerMiddleware');
 const errorHandler = require('./middlewares/errorHandler');
+const monitoringRoutes = require('./routes/monitoringRoutes');
 const viewRoutes = require('./routes/viewRoutes');
 const apiRoutes = require('./routes/apiRoutes');
 const chatRoutes = require('./routes/chat.routes');
@@ -30,13 +32,15 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Pasang Custom Middleware Logger untuk mencatat semua request masuk
+// Pasang X-Request-Id dan Custom Middleware Logger + Metrics Recorder
+app.use(requestIdMiddleware);
 app.use(loggerMiddleware);
 
 // Static files (jika diperlukan)
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Routing Aplikasi
+app.use('/', monitoringRoutes); // Monitoring Endpoints (/health, /ready, /api/metrics)
 app.use('/', viewRoutes);       // Frontend EJS
 app.use('/api', apiRoutes);     // REST API Endpoints (/api/status, /api/faq)
 app.use('/api', chatRoutes);    // AI Assistant Endpoint (/api/chat)
@@ -74,6 +78,7 @@ if (require.main === module) {
     console.log(`  🔌 API Status   : http://localhost:${PORT}/api/status`);
     console.log(`  📦 API FAQ      : http://localhost:${PORT}/api/faq`);
     console.log(`  🤖 API Chat AI  : http://localhost:${PORT}/api/chat`);
+    console.log(`  💚 Health Check : http://localhost:${PORT}/health | /ready | /api/metrics`);
     console.log(`  ⚙️  Environment  : ${appConfig.ENV}`);
     console.log(`====================================================`);
     console.log(`[LOGGER] Menunggu request masuk...\n`);
