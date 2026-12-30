@@ -14,14 +14,18 @@ const geminiConfig = require('../config/gemini');
 const FaqModel = require('../models/faqModel');
 
 /**
- * Menyembunyikan pola API key sensitif agar tidak pernah bocor ke log atau pesan pengguna
+ * Menyembunyikan pola API key sensitif agar tidak pernah bocor ke log atau pesan pengguna.
+ * @param {string} [text=''] - Pesan error mentah dari SDK.
+ * @returns {string} Pesan error dengan API key tersensor.
  */
 function maskSensitiveError(text = '') {
   return String(text).replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[REDACTED_API_KEY]');
 }
 
 /**
- * Mendeteksi apakah error berasal dari kuota / batas token API yang habis
+ * Mendeteksi apakah error berasal dari kuota atau batas token API yang telah habis.
+ * @param {Error|null} error - Objek error dari pemanggilan Gemini SDK.
+ * @returns {boolean} True apabila error menandakan kuota/rate limit habis.
  */
 function isQuotaExhaustedError(error) {
   if (!error) return false;
@@ -72,7 +76,9 @@ function checkBackendOutOfContext(message) {
 
 const geminiService = {
   /**
-   * Mengambil data context dari database PostgreSQL dan memformatnya menjadi teks basis pengetahuan
+   * Mengambil data konteks FAQ dari database PostgreSQL dan memformatnya untuk prompt grounding.
+   * @async
+   * @returns {Promise<{contextText: string, rawFaqs: Array<Object>}>} Teks konteks dan daftar FAQ mentah.
    */
   getKnowledgeContext: async () => {
     try {
@@ -102,7 +108,9 @@ Jawaban Resmi: ${faq.jawaban}`;
   },
 
   /**
-   * Menyusun System Instruction yang ketat sesuai PRD dan ketentuan tugas
+   * Menyusun System Instruction ketat berbasis konteks FAQ beserta guardrail keamanan.
+   * @param {string} knowledgeContext - Teks basis pengetahuan dari PostgreSQL.
+   * @returns {string} System Instruction lengkap untuk Google Gemini API.
    */
   buildSystemInstruction: (knowledgeContext) => {
     return `Anda adalah "Chatbot Akademika", asisten virtual resmi pada aplikasi web akademik kampus (PAW Chatbot Akademika).
