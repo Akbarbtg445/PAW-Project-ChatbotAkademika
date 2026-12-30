@@ -10,6 +10,29 @@ const { formatUptime } = require('../utils/responseFormatter');
 const MAX_DURATION_SAMPLES = 5000;
 const MAX_RECENT_LOGS = 50;
 
+/**
+ * Menyensor nilai parameter query sensitif (token, key, password, secret, auth) sebelum dicatat ke log.
+ * @param {string} rawUrl - URL atau path request mentah.
+ * @returns {string} Path yang aman untuk disimpan di structured request log.
+ */
+function sanitizeLogPath(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '/';
+  const [basePath, queryStr] = rawUrl.split('?');
+  if (!queryStr) return basePath || '/';
+
+  const sanitizedParams = queryStr.split('&').map((pair) => {
+    const eqIndex = pair.indexOf('=');
+    if (eqIndex === -1) return pair;
+    const key = pair.slice(0, eqIndex);
+    if (/(token|key|password|secret|auth)/i.test(key)) {
+      return `${key}=[REDACTED]`;
+    }
+    return pair;
+  });
+
+  return `${basePath}?${sanitizedParams.join('&')}`;
+}
+
 let state = {
   totalRequests: 0,
   errors4xx: 0,
@@ -69,7 +92,7 @@ function recordRequest(entry = {}) {
     timestamp: entry.timestamp || new Date().toISOString(),
     request_id: entry.request_id || null,
     method: entry.method || 'UNKNOWN',
-    path: entry.path || '/',
+    path: sanitizeLogPath(entry.path || '/'),
     status,
     response_time_ms: Number(duration.toFixed(2))
   };
@@ -132,6 +155,7 @@ function resetMetrics() {
 }
 
 module.exports = {
+  sanitizeLogPath,
   calculatePercentile,
   recordRequest,
   getRecentLogs,
