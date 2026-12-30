@@ -23,6 +23,11 @@ const ACTION_STATUS_TEXT = {
   DELETE: 'Berhasil dihapus dari PostgreSQL'
 };
 
+/**
+ * Menyensor pola token Telegram Bot agar tidak pernah muncul dalam log error.
+ * @param {string} message - Pesan error mentah.
+ * @returns {string} Pesan error dengan token tersensor.
+ */
 function maskTelegramToken(message) {
   if (!message || typeof message !== 'string') return 'Unknown Telegram error';
   let masked = message.replace(/bot\d+:[A-Za-z0-9_-]{10,}/g, 'bot[REDACTED_TOKEN]');
@@ -33,6 +38,12 @@ function maskTelegramToken(message) {
   return masked;
 }
 
+/**
+ * Memotong teks panjang agar rapi dan tidak melebihi batas pesan notifikasi Telegram.
+ * @param {string} text - Teks sumber.
+ * @param {number} [maxLen=220] - Panjang maksimal karakter.
+ * @returns {string} Teks terpotong atau `-` jika kosong.
+ */
 function truncateText(text, maxLen = 220) {
   if (!text || typeof text !== 'string') return '-';
   const clean = text.trim();
