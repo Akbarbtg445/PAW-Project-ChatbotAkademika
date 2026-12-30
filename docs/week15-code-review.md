@@ -29,3 +29,10 @@
 ### Sesi Refactoring 2 — Ekstraksi Shared Uptime Formatter & Global Error Handler
 - **Masalah:** Perhitungan format uptime (`Xj Ym Zs`) ditulis ulang di `controllers/apiController.js` dan `bot/handlers/status.handler.js`. Di samping itu, `app.js` belum memiliki Express global error-handling middleware untuk menangani body JSON rusak (`400`) maupun exception tak terduga (`500`) secara aman tanpa membocorkan token/stack trace.
 - **Tindakan:** Mengekstrak `formatUptime()` ke `utils/responseFormatter.js`, memakainya ulang di controller & bot handler, serta menambahkan `middlewares/errorHandler.js` pada akhir rantai middleware `app.js`.
+
+## 4. Baseline Kondisi Awal Sebelum Refactoring
+
+- **Commit Baseline:** `f75dadc` (`Week14(telegram): add live testing screenshots and complete week14 documentation`)
+- **Automated Test Baseline (`npm test`):** `19 test files passed`, `133 tests passed`, `0 failed`.
+- **Fitur Aktif:** Express MVC, EJS views (`/`, `/login`, `/admin`), PostgreSQL + Sequelize ORM (`faq_akademik`), Hybrid AI (`AIML` + `Google Gemini`), Security Hardening (CSP, validation, sanitization, parameterized query), Telegram Bot Long Polling (`@chatbot_akademika_paw_bot`).
+- **Kriteria Penerimaan Pasca-Refactoring:** Seluruh 133 test lama wajib tetap lulus 100%, ditambah unit/integration test baru untuk validator, error handler, request ID, dan monitoring (`/health`, `/ready`, `/api/metrics`), serta E2E dan Load Testing lulus terhadap server lokal.
