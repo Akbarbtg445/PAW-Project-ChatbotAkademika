@@ -480,3 +480,6 @@ Setiap request HTTP (`GET`, `POST`, `PUT`, `DELETE`) yang masuk ke backend terca
 * [x] Endpoint `GET /api/status` mengirimkan status aplikasi/server dalam format JSON valid.
 * [x] Middleware logger mencatat method, path, status code, dan timestamp ke terminal backend.
 * [x] Arsitektur Model-View-Controller (MVC) terstruktur rapi pada direktori yang ditentukan (`config`, `models`, `middlewares`, `controllers`, `routes`, `views`, `utils`).
+* [ ] ## 👨‍💻 Kontribusi
+
+Proyek ini merupakan hasil kolaborasi tim dalam mata kuliah **Pengembangan Aplikasi Web (PAW)**. Seluruh anggota berkontribusi dalam proses perancangan, implementasi, pengujian, dokumentasi, dan pengembangan fitur sesuai pembagian tugas masing-masing.
