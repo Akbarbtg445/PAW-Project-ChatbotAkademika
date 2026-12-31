@@ -110,9 +110,17 @@ const telegramService = {
       return { sent: false, reason: 'BOT_NOT_CONFIGURED' };
     }
 
-    if (!chatId) {
-      return { sent: false, reason: 'CHAT_ID_MISSING' };
-    }
+    if (!chatId || !String(chatId).trim()) {
+  return { sent: false, reason: 'CHAT_ID_MISSING' };
+}
+
+if (typeof text !== 'string' || !text.trim()) {
+  return { sent: false, reason: 'MESSAGE_EMPTY' };
+}
+
+if (text.length > 4096) {
+  return { sent: false, reason: 'MESSAGE_TOO_LONG' };
+}
 
     try {
       if (botInstance.api && typeof botInstance.api.sendMessage === 'function') {
